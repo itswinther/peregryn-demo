@@ -32,8 +32,10 @@
 // ---------------- settings ----------------
 // Set HOME to roughly where your receivers are, and pass the same numbers to
 // rid_monitor.py with --lat and --lon.
-const double HOME_LAT = 60.169900;
-const double HOME_LON = 24.938400;
+// Peregryn demo: HOME must equal node N1 in hub/site.json (60.18660, 24.82800), or the
+// claimed positions won't match what the sensors measure and the drone shows red from the start.
+const double HOME_LAT = 60.186600;
+const double HOME_LON = 24.828000;
 const double HOME_ALT = 20.0;           // ground height above sea level, m
 
 const bool SEND_BLE_LEGACY = true;

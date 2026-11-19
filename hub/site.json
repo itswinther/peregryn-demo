@@ -23,9 +23,9 @@
     "bounds": [[60.1786, 24.8120], [60.1953, 24.8462]]
   },
   "basemap": {
-    "operator": "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
-    "guard": "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
-    "attribution": "© OpenStreetMap contributors © CARTO"
+    "operator": "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+    "guard": "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+    "attribution": "Tiles © Esri — Esri, HERE, Garmin, © OpenStreetMap contributors, and the GIS user community"
   },
   "nodePorts": { "N1": [] },
   "benchPort": null,
