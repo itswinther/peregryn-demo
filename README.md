@@ -4,14 +4,10 @@ Passive drone detection for guarded critical sites. A grid of sensor nodes recei
 
 This repo holds the whole demo: one real sensor node (two ESP32-S3 boards), a test-bench transmitter (a third ESP32-S3), three simulated nodes, the operator dashboard and the guard phone app.
 
-The code is on the branch `claude/zen-goodall-k98lbx`:
+Get the code:
 
 ```bash
-git clone <this repo's URL> peregryn-demo
-```
-
-```bash
-cd peregryn-demo && git checkout claude/zen-goodall-k98lbx
+git clone https://github.com/itswinther/peregryn-demo.git
 ```
 
 ## 1. What you need
@@ -19,7 +15,7 @@ cd peregryn-demo && git checkout claude/zen-goodall-k98lbx
 **On the laptop:**
 - macOS or Linux. On Windows, see "Windows" at the end of section 4.
 - Node.js 22 (20.19 or newer works).
-- Python 3.13.
+- Python 3.13 or 3.14.
 - git.
 - For flashing the boards: Arduino IDE 2 with the "esp32 by Espressif Systems" board package, version 3.2.1.
 
@@ -135,21 +131,29 @@ Notes:
 - **"Screen stays on" doesn't tick:** browsers only allow the screen wake lock on HTTPS. Either set the phone's screen timeout to 10 min for the demo, or in Chrome on the phone open `chrome://flags/#unsafely-treat-insecure-origin-as-secure`, add `http://<laptop-ip>:8000`, enable it and restart Chrome.
 - **Phone can't connect:** the laptop's firewall may be blocking port 8000. On macOS, allow incoming connections for Python when asked, or in System Settings → Network → Firewall. Some guest or university Wi-Fi networks block devices from talking to each other; a phone hotspot avoids that.
 
-Windows (no bash): run these from the repo folder instead of the scripts.
+Windows (PowerShell; the `.sh` scripts and `&&` don't work there). Run these one at a time from the repo folder. Python 3.13 or 3.14 both work; `py --list` shows which you have.
 
 ```powershell
 cd web; npm install; npm run build; cd ..
 ```
 
 ```powershell
-py -3.13 -m venv hub\.venv; hub\.venv\Scripts\pip install -r hub\requirements.txt
+py -3.14 -m venv hub\.venv
 ```
 
 ```powershell
-cd hub; .venv\Scripts\python -m peregryn_hub --sim --port 8000 --node COM3 COM4 --bench COM5
+.\hub\.venv\Scripts\python.exe -m pip install -r hub\requirements.txt
 ```
 
-Ports are `COM3`, `COM4`, … in Device Manager. The dashboard is then on http://localhost:8000.
+```powershell
+cd hub; .\.venv\Scripts\python.exe -m peregryn_hub --sim --port 8000 --node COM3 COM4 --bench COM5
+```
+
+- **Ports:** they're `COM3`, `COM4`, … in Device Manager.
+- **Simulator only:** leave out `--node … --bench …`.
+- **Where:** the dashboard is then on http://localhost:8000.
+- **Firewall:** if Windows Firewall asks about Python, allow it on private networks so the phone can connect.
+- **Typing `hub\...`:** keep the `.\` at the start, or PowerShell reads `hub` as a module name.
 
 ## 5. The demo script (about 60 s)
 Start from a clean state: Shift+D → **Reset demo**. The phone returns to "On patrol".
