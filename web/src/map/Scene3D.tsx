@@ -27,7 +27,6 @@ export default function Scene3D({ state, selected, frozen, now }: Props) {
     fittedFor: string | null;
     labels: { el: HTMLSpanElement; pos: THREE.Vector3 }[];
     claimed: { pos: THREE.Vector3; text: string } | null;
-    fit: (() => void) | null;
   } | null>(null);
   const labelHost = useRef<HTMLDivElement>(null);
   const chipRef = useRef<HTMLButtonElement>(null);
@@ -54,7 +53,7 @@ export default function Scene3D({ state, selected, frozen, now }: Props) {
     controls.target.set(0, 0, 0);
     const dynamic = new THREE.Group();
     scene.add(dynamic);
-    ctx.current = { renderer, scene, camera, controls, dynamic, fittedFor: null, labels: [], claimed: null, fit: null };
+    ctx.current = { renderer, scene, camera, controls, dynamic, fittedFor: null, labels: [], claimed: null };
 
     const resize = () => {
       const w = el.clientWidth || 1;
@@ -275,9 +274,6 @@ export default function Scene3D({ state, selected, frozen, now }: Props) {
 
     // Camera: fit the selected incident once per selection (the view is the user's after that).
     const key = selected?.id ?? "none";
-    c.fit = () => {
-      c.fittedFor = null;
-    };
     if (c.fittedFor !== key) {
       c.fittedFor = key;
       const pts = [selected?.claimed.position, selected?.measured?.position].filter((p): p is LatLon => !!p).map((p) => P(p));
