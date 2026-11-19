@@ -1,0 +1,36 @@
+# Build log: Peregryn
+
+One line per decision that departs from or fills a gap in the brief, with the reason; plus stack switches, contract changes, cuts, browser settings and fixes the founder asked for.
+
+## Setup (2026-11-19)
+- **Stack:** installed exactly the brief section 9 versions (react 19.3.1, react-dom 19.3.1, vite 8.3.8, @vitejs/plugin-react 6.3.0, leaflet 1.9.4, react-leaflet 5.0.0, three 0.187.0, lucide-react 1.76.0, @fontsource/ibm-plex-sans 5.3.0, @fontsource/ibm-plex-mono 5.3.0; fastapi 0.165.0, uvicorn[standard] 0.54.0, numpy 2.5.5, pyserial 3.5, pyproj 3.8.0). Node is 22.23.5 here (brief says 22.23.4 installed; same major, Vite 8 range satisfied).
+- **Gap: type checking.** The brief asks for a contract that compiles but lists no TypeScript. Added dev-only `typescript` 6.0.3 (last JS-based major; 7.x is the native port, not needed), `@types/react` 19.3.0, `@types/react-dom` 19.3.0, `@types/leaflet` 1.9.22, `@types/three` 0.187.0. No runtime effect.
+- **Gap: hub tests.** Added `pytest` and `httpx` to the hub venv only (not in `requirements.txt`), for the logic builder's hero-path test and FastAPI TestClient.
+- **Python env:** `hub/.venv` (uv, Python 3.13.18), `hub/requirements.txt` pins the brief's versions.
+- **Run:** `./scripts/dev.sh` starts `python -m peregryn_hub --sim --port 8000` from `hub/` and Vite on :5173 (proxy `/api`, `/ws` → :8000). App answered on http://localhost:5173 at setup.
+- **Browser launch settings (for orchestrator, builders' tests and critic):** Playwright `1.63.0` added as a web dev dependency, same version as the machine's preinstalled one, so it finds the preinstalled Chromium 157.0.8103.78 under `PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers`. Launch with `require("/home/user/peregryn-demo/web/node_modules/playwright").chromium.launch()` and no options: no `channel` needed. Do not run `playwright install`. Fallback if a project pins another version: `executablePath: "/opt/pw-browsers/chromium"`. Proof screenshot taken at 1920×970.
+- **Environment limits (cloud container):** no USB, so no real sensor node, no test bench and no Android phone here. Everything runs on the simulator (`--sim`); the phone is emulated in Playwright at 412×915 with `navigator.vibrate` and audio observed through stubs. Real-hardware checks (acceptance criterion "with the real node plus test bench", integration point "real Android phone") are left for the founder's dry run.
+- **Time plan:** brief has no deadline and no time plan, so no phase end times and no cuts are planned. Switch rule (2 h to live tracks on 6.1) timed from setup start.
+
+## Contract (web/src/contract.ts, v1 before spawning builders)
+- **Contract additions** (fields the brief's screens need but section 10 doesn't carry; all marked `// + added:` in the file):
+  - `Incident.firstHeardAt` — `receivedAt` restarts on escalation, so the 6.2 time window and "covers 14.02.11–…" banner need the first packet time.
+  - `Incident.closedAt`, `closeNote` — Closed tab times and the 6.1 empty state's "last closed incident" line; the Close dialog's optional note.
+  - `Incident.assessment` — the 6.1 assessment sentence, built by the hub so formatting lives in one place.
+  - `Incident.heardBy` — `Measured.heardBy` is null below 3 nodes, but "Heard by" and the "Possible" case need it.
+  - `Incident.claimedDistanceToSiteM`, `measuredDistanceToSiteM` — the claimed vs measured table has a Distance to site value in each column.
+  - `Incident.police` — record of the Notify police dialog (time, criteria).
+  - `TimelineEntry.kind` (+ `answer`) — the UI colours "Guard: I can see it" in `ok` without matching text.
+  - `Node.boardStatusAt` — 6.3 "Board status 12 s old".
+  - `OperatorState.demo.stoppedNodes` and endpoint `POST /api/demo/node` — the brief names the "Stop N3 / Start N3" demo control but no endpoint.
+  - `GuardAlert.updatedAt`, `answeredAt`, `closedAt`; `GuardState.now` — 6.4 Stale ("Last update 2 min ago"), Reported time, "closed by the control room at …", and ages from the hub clock rather than the phone clock.
+  - `EvidencePackage.sensors`, `.checks` (failed at any time during the incident), `.site` — police package sections 1, 5 and 6.
+- **Gap: police endpoint state.** `POST /police` returns 409 in `new` and `closed` (UI disables it until accepted, per 6.1; enforced in logic too).
+- **Gap: guard answer on a closed alert** → 409. A second answer replaces the first; both logged.
+- **Gap: Lost contact while `new`.** 6.1 Stale says the primary action becomes "Close…" after 60 s, but the contract refuses close on `new`. Decision: while `new`, the primary stays "Accept" (EN 50518: an unaccepted alarm is accepted first); in later open states, lost contact makes "Close…" primary. Principle 2.
+- **Gap: alarm row line 3 when not in zone** → "Outside zone".
+- **Gap: sort tie-break.** Brief: "unaccepted first, then severity red before amber, then newest"; headline: "highest severity, then oldest unaccepted, then newest". Decision: unaccepted first, red before amber, then among unaccepted the oldest first (waited longest, EN 50518 timing), among the rest newest first. One order for the list and the headline.
+- **Brief disagrees with itself: red headline verdict.** 6 says `{verdict}` is the first failed check's sentence, but the 6 example, the checkpoint and the section 8 hero script all show "it claims to be 2,0 km east, but our sensors measure it 40 m from node N1", which the POS check template doesn't produce. Decision: for POS the verdict uses the hero wording, with the real measured distance to the nearest node (data wins over the "40 m" example); other checks use their check sentence. The hero moment is never cut.
+- **Gap: amber headline when the drone is over the site** (distance 0): "over the site" instead of "0 m from the site". Distance uses the measured position when there is one (principle 3), else the claimed one.
+- **Shared formatting in the contract.** Number, distance, coordinate, time (Europe/Helsinki, EET/EEST) formatters live in `contract.ts` with test vectors (`FORMAT_EXAMPLES`) that the hub's Python sentence builder must also pass, so the two sides can't format the same value two ways. Thousands separator: no-break space; minus: U+2212.
+- **Gap: offline basemap bounds** set in the contract and `hub/site.json` (about 1,9 × 1,9 km around the site); the image is rendered from CARTO Positron tiles at build time.

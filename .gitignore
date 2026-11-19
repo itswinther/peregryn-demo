@@ -1,0 +1,8 @@
+node_modules/
+web/dist/
+hub/.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+test-results/
+playwright-report/
