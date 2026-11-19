@@ -557,11 +557,12 @@ export const FORMAT_EXAMPLES: { fn: string; input: unknown; output: string }[] =
 //     prints them, N1 rssi −50 ± 3 dBm, seeded random (seed 7). Teleport: +2 000 m east on every other
 //     3 s window. Board status lines every 2 s for the real node's wifi and ble boards.
 //   - Simulated nodes N2–N4 synthesise RSSI from N1's packets (brief section 10 formula, bench 2 m east of N1).
-//   - hub/seed.json: closed incident 2026-0000, TESTBENCH0001, amber, 13.48.00–13.51.00 EET on the demo
-//     day (11.48–11.51Z), close reason "harmless", accepted 13.48.12, timeline Received → Accepted by
-//     Operator → Closed: Harmless or authorised flight, a 3-minute claimed track circling 30 m around N1
-//     with measured positions within 20 m of N1, pilot at N1, all checks passed. The seed's date is
-//     today's date in Europe/Helsinki at load time, so "Closed today" always holds it.
+//   - hub/seed.json: closed incident 2026-0000, TESTBENCH0001, amber, first heard 14 min before the reset
+//     and closed 3 min after that (a reset at 14.02 gives the brief's 13.48–13.51), accepted 12 s after
+//     first heard, close reason "harmless", timeline Received → Accepted by Operator → Closed: Harmless or
+//     authorised flight, a 3-minute claimed track circling 30 m around N1 with measured positions within
+//     20 m of N1, pilot at N1, all checks passed. seed.json stores times as offsets from the reset, so the
+//     seed is always earlier today and never in the future.
 //   - POST /api/demo/reset → incidents cleared, seed loaded, scenario 0, stopped nodes restarted, guard alert
 //     cleared; the first incident created after reset (2026-0001, TESTBENCH0001, amber) is auto-accepted
 //     with timeline "Accepted by Operator (demo seed)". The hub runs a reset at startup, so a cold open of
