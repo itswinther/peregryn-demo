@@ -33,6 +33,9 @@ export default function Scene3D({ state, selected, frozen, now }: Props) {
   const arrowRef = useRef<HTMLSpanElement>(null);
   const [chipText, setChipText] = useState<string | null>(null);
   const [refit, setRefit] = useState(0);
+  // Orchestrator fix (findings report 1, F8 follow-up): the first view frames the zone like the 2D map; a
+  // claimed position more than 400 m from the measurement is left to the edge chip, whose click frames both.
+  const fitBoth = useRef(false);
 
   // Scene, camera, renderer and orbit controls live for the component's lifetime.
   useEffect(() => {
@@ -156,6 +159,8 @@ export default function Scene3D({ state, selected, frozen, now }: Props) {
     if (selected?.claimed.position && selected.measured)
       span = Math.max(span, distM(selected.claimed.position, selected.measured.position) * 2 + 400);
     const scale = span / 800;
+    const zoneSpan = site.zoneRadiusM * 2 + 200;
+    const zoneScale = zoneSpan / 800;
 
     const ground = new THREE.Mesh(
       new THREE.PlaneGeometry(span * 3, span * 3),
@@ -196,9 +201,9 @@ export default function Scene3D({ state, selected, frozen, now }: Props) {
     const nodes = state?.nodes ?? SITE_CONFIG.nodes.map((n) => ({ ...n, receiving: true }));
     for (const n of nodes) {
       const colour = !n.receiving || frozen ? COLOR.stale : COLOR.own;
-      const h = 24 * Math.max(1, scale * 0.6);
+      const h = 24 * Math.max(1, zoneScale * 0.6);
       const pillar = new THREE.Mesh(
-        new THREE.CylinderGeometry(2 * Math.max(1, scale * 0.6), 2 * Math.max(1, scale * 0.6), h, 12),
+        new THREE.CylinderGeometry(2 * Math.max(1, zoneScale * 0.6), 2 * Math.max(1, zoneScale * 0.6), h, 12),
         n.simulated
           ? new THREE.MeshBasicMaterial({ color: colour, wireframe: true })
           : new THREE.MeshLambertMaterial({ color: colour }),
@@ -276,9 +281,13 @@ export default function Scene3D({ state, selected, frozen, now }: Props) {
     const key = selected?.id ?? "none";
     if (c.fittedFor !== key) {
       c.fittedFor = key;
-      const pts = [selected?.claimed.position, selected?.measured?.position].filter((p): p is LatLon => !!p).map((p) => P(p));
+      const cl = selected?.claimed.position ?? null;
+      const me = selected?.measured?.position ?? null;
+      const both = fitBoth.current || !cl || !me || distM(cl, me) <= 400;
+      fitBoth.current = false;
+      const pts = (both ? [cl, me] : [me]).filter((p): p is LatLon => !!p).map((p) => P(p));
       const target = pts.length ? pts.reduce((a, b) => a.add(b), new THREE.Vector3()).multiplyScalar(1 / pts.length) : new THREE.Vector3();
-      const d = Math.max(520, span * 0.75);
+      const d = Math.max(520, (both ? span : zoneSpan) * 0.75);
       c.controls.target.copy(target);
       c.camera.position.set(target.x - d * 0.35, d * 0.6, target.z + d * 0.75);
       c.camera.far = d * 20;
@@ -297,6 +306,7 @@ export default function Scene3D({ state, selected, frozen, now }: Props) {
         onClick={() => {
           const c = ctx.current;
           if (c) c.fittedFor = null;
+          fitBoth.current = true;
           setRefit((n) => n + 1);
         }}
         aria-label={`${chipText ?? "Claimed"}: show both positions`}
