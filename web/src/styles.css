@@ -1357,6 +1357,15 @@ html[data-route="guard"] body {
 .g-leaflet.leaflet-container {
   background: var(--g-bg);
 }
+/* Leaflet 1.9 draws tiles with mix-blend-mode: plus-lighter, which on dark tiles doubles the grey where two
+   tiles overlap by a fraction of a pixel (a light seam on phones with a fractional pixel ratio). Normal
+   blending over a mid-grey ground close to the tile colour hides the seam. */
+.g-leaflet.leaflet-container .leaflet-tile-pane {
+  background: var(--g-border);
+}
+.g-leaflet.leaflet-container img.leaflet-tile {
+  mix-blend-mode: normal;
+}
 .g-leaflet .leaflet-control-attribution {
   background: var(--g-bg);
   color: var(--g-muted);
