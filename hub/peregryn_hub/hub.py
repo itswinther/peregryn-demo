@@ -78,6 +78,8 @@ class Inc:
         self.escalated = False
         self.received_at = t
         self.accepted_at = None
+        self.accepted_by = None
+        self.reported_codes: set[str] | None = None  # F7: codes already named in the timeline
         self.first_heard = t
         self.last_heard = t
         self.closed_at = None
@@ -323,6 +325,7 @@ class Hub:
             self.auto_accept_next = False
             inc.state = "accepted"
             inc.accepted_at = t
+            inc.accepted_by = "demo_seed"
             inc.log(t, S.T_ACCEPTED_SEED, "accepted")
         self.incidents.append(inc)
         self.by_id[inc.id] = inc
@@ -448,16 +451,27 @@ class Hub:
         if not inc.initialized:
             inc.initialized = True
             inc.severity = severity
+            if severity == "red":
+                inc.reported_codes = set(failed)  # born red: the baseline for "Also failed"
         elif inc.severity == "amber" and severity == "red":
             inc.severity = "red"
             inc.state = "new"
             inc.escalated = True
             inc.received_at = now
             inc.accepted_at = None
+            inc.accepted_by = None
             inc.log(now, S.t_escalated(failed), "escalated")
+            inc.reported_codes = (inc.reported_codes or set()) | set(failed)
             self._bump()
         else:
             inc.severity = severity
+            # F7: a further check failing on an open red incident is logged once per check
+            if severity == "red" and inc.state != "closed" and inc.reported_codes is not None:
+                new = [c for c in failed if c not in inc.reported_codes]
+                if new:
+                    inc.reported_codes |= set(new)
+                    inc.log(now, S.t_also_failed(new), "note")
+                    self._bump()
 
         if now - inc.last_heard >= C.LOST_AFTER_S and not inc.lost_logged:
             inc.lost_logged = True
@@ -505,6 +519,7 @@ class Hub:
             now = self.clock()
             inc.state = "accepted"
             inc.accepted_at = now
+            inc.accepted_by = "operator"
             inc.escalated = False
             inc.log(now, S.T_ACCEPTED, "accepted")
             self._bump()
@@ -711,6 +726,7 @@ class Hub:
             claimed_distance_to_site_m=claimed_d, measured_distance_to_site_m=measured_d,
             police={"notified_at": iso(inc.police["notifiedAt"]), "criteria": inc.police["criteria"]}
             if inc.police else None,
+            accepted_by=inc.accepted_by,
         )
 
     @staticmethod
@@ -804,6 +820,7 @@ class Hub:
         inc.state = "closed"
         inc.received_at = at(s["firstHeardOffsetS"])
         inc.accepted_at = at(s["acceptedOffsetS"])
+        inc.accepted_by = s.get("acceptedBy", "operator")
         inc.last_heard = at(s["lastHeardOffsetS"])
         inc.closed_at = at(s["closedOffsetS"])
         inc.close_reason, inc.close_note = s["closeReason"], s.get("closeNote")

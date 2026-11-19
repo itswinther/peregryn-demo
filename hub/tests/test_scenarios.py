@@ -39,12 +39,12 @@ def test_scenario1_teleport_checks_fire(sim):
     assert {"POS", "PHYS", "RSSI"} <= failed_codes(inc)
     assert not {"MULTI", "BURST", "OPDIST"} & failed_codes(inc)
     phys = next(c for c in inc["checks"] if c["code"] == "PHYS")
-    assert re.match(r"^It jumped 2,0 km in \d,\d s \(\d[\d ]* m/s\); no drone flies that fast\.$", phys["sentence"])
+    assert re.match(r"^It jumped 2,0 km in \d,\d s \(\d[\d ]* m/s\); no drone flies that fast\.$", phys["sentence"])
     rssi = next(c for c in inc["checks"] if c["code"] == "RSSI")
-    assert re.match(r"^Signal −(4[7-9]|5[0-3]) dBm is too strong for 2,0 km away \(expected below −76 dBm\)\.$",
+    assert re.match(r"^Signal −(4[7-9]|5[0-3]) dBm is too strong for 2,0 km away \(expected below −76 dBm\)\.$",
                     rssi["sentence"]), rssi["sentence"]
     pos = next(c for c in inc["checks"] if c["code"] == "POS")
-    assert re.match(r"^It claims to be 2,0 km east of where our sensors measure it \(4 nodes, ±15 m\)\.$",
+    assert re.match(r"^It claims to be 2,0 km east of where our sensors measure it \(4 nodes, ±15 m\)\.$",
                     pos["sentence"]), pos["sentence"]
     # back to normal: red holds for 60 s after the last failure, then amber without a new escalation
     sim.hub.set_scenario(0)
@@ -79,9 +79,9 @@ def test_scenario3_swarm_eight_incidents(sim):
         assert i["severity"] == "red" and i["state"] == "new"
         assert {"MULTI", "BURST"} <= failed_codes(i)
     multi = next(c for c in swarm[0]["checks"] if c["code"] == "MULTI")
-    assert re.match(r"^One transmitter sent \d+ different drone IDs in 60 s\.$", multi["sentence"])
+    assert re.match(r"^One transmitter sent \d+ different drone IDs in 60 s\.$", multi["sentence"])
     burst = next(c for c in swarm[0]["checks"] if c["code"] == "BURST")
-    assert re.match(r"^\d+ new drones appeared within 10 s\.$", burst["sentence"])
+    assert re.match(r"^\d+ new drones appeared within 10 s\.$", burst["sentence"])
     # no mac: placeholders, and repeated packets never add incidents
     assert not any(i["uasId"].startswith("mac:") for i in st["incidents"])
     sim.run(60)
@@ -103,7 +103,7 @@ def test_node_stop_no_data_after_15s(sim):
     assert all(nodes[k]["receiving"] for k in ("N1", "N2", "N4"))
     inc = sim.incident("2026-0001")
     assert inc["severity"] == "amber" and inc["state"] == "accepted"  # a node fault is not an alarm
-    assert inc["levelReason"] == "Heard by 3 nodes: position measured"
+    assert inc["levelReason"] == "Heard by 3\u00a0nodes: position measured"
     assert [h["node"] for h in inc["heardBy"]] == ["N1", "N2", "N4"]
     sim.hub.set_node("N3", False)
     sim.run(1)

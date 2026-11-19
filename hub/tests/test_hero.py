@@ -9,8 +9,8 @@ from .conftest import all_keys
 
 N1 = {"lat": 60.1866, "lon": 24.828}
 HEADLINE_RED = re.compile(
-    r"^Drone in protected zone\. ID looks fake: it claims to be 2,0 km east, but our sensors measure it "
-    r"(\d+ m from node N1|at node N1)\.$"
+    r"^Drone in protected zone\. ID looks fake: it claims to be 2,0\u00a0km east, but our sensors measure it "
+    r"(\d+ m from node N1|at node N1)\.$"
 )
 
 
@@ -23,7 +23,7 @@ def test_cold_open_state(sim):
     assert live["severity"] == "amber" and live["state"] == "accepted"
     assert live["uasId"] == "TESTBENCH0001" and live["level"] == "confirmed"
     assert [e["text"] for e in live["timeline"]] == ["Received", "Accepted by Operator (demo seed)"]
-    assert st["headline"].startswith("Drone in protected zone. ID valid: TESTBENCH0001, 20 m above take-off, ")
+    assert st["headline"].startswith("Drone in protected zone. ID valid: TESTBENCH0001, 20\u00a0m above take\u2011off, ")
     assert all(not c["failed"] for c in live["checks"])
     assert live["measured"] is not None and dist(live["measured"]["position"], N1) <= 40
     # seed: closed, harmless, first heard 14 min before the reset, closed 3 min later
@@ -63,7 +63,7 @@ def test_hero_path(client_sim):
     assert failed[:1] == ["POS"] and {"POS", "PHYS", "RSSI"} <= set(failed)
     assert inc["timeline"][-1]["kind"] == "escalated"
     assert inc["timeline"][-1]["text"].startswith("Escalated: ID looks fake (POS")
-    assert inc["assessment"].startswith("It claims to be 2,0 km east, but our sensors measure it")
+    assert inc["assessment"].startswith("It claims to be 2,0\u00a0km east, but our sensors measure it")
 
     # measured stays at N1 while the claimed position is 2 km east
     max_claimed_east, max_measured_off = 0.0, 0.0
@@ -222,3 +222,37 @@ def test_guard_websocket_payload(client_sim):
     with client.websocket_connect("/ws/operator") as ws:
         st = ws.receive_json()
     assert st["incidents"][0]["id"] == "2026-0001"
+
+
+def test_accepted_by(client_sim):
+    sim, client = client_sim
+    sim.run(3)
+    st = sim.state()
+    assert sim.incident("2026-0001")["acceptedBy"] == "demo_seed"
+    assert sim.incident("2026-0000")["acceptedBy"] == "operator"
+    client.post("/api/demo/scenario", json={"scenario": 1})
+    sim.run(2)
+    assert sim.incident("2026-0001")["acceptedBy"] is None
+    assert client.post("/api/incidents/2026-0001/accept").json()["acceptedBy"] == "operator"
+
+
+def test_also_failed_logged_once(client_sim):
+    """F7: a check that fails after the escalation line is logged once, and reaches the evidence."""
+    sim, client = client_sim
+    sim.run(3)
+    client.post("/api/demo/scenario", json={"scenario": 1})
+    sim.run(2)
+    client.post("/api/incidents/2026-0001/accept")
+    esc = next(e for e in sim.incident("2026-0001")["timeline"] if e["kind"] == "escalated")
+    assert esc["text"] == "Escalated: ID looks fake (POS, PHYS, RSSI)"
+    client.post("/api/demo/scenario", json={"scenario": 3})  # MULTI then fires on TESTBENCH0001
+    sim.run(20)
+    notes = [e["text"] for e in sim.incident("2026-0001")["timeline"] if e["kind"] == "note"]
+    assert notes and all(n.startswith("Also failed: ") for n in notes)
+    codes = [c for n in notes for c in n.removeprefix("Also failed: ").split(", ")]
+    assert "MULTI" in codes and len(codes) == len(set(codes))  # once per check
+    assert not {"POS", "PHYS", "RSSI"} & set(codes)  # already named in the escalation line
+    sim.run(20)
+    assert [e["text"] for e in sim.incident("2026-0001")["timeline"] if e["kind"] == "note"] == notes
+    ev = client.get("/api/incidents/2026-0001/evidence").json()
+    assert notes[0] in [e["text"] for e in ev["incident"]["timeline"]]

@@ -182,6 +182,8 @@ class Incident(M):
     claimed_distance_to_site_m: Optional[float]
     measured_distance_to_site_m: Optional[float]
     police: Optional[PoliceRecord]
+    # + added (findings report 1, F4): who accepted; null until accepted
+    accepted_by: Optional[Literal["operator", "demo_seed"]]
 
 
 class SiteInfo(M):

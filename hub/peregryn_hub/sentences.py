@@ -7,17 +7,17 @@ from __future__ import annotations
 import math
 
 from .contract import CHECK_ORDER, CLOSE_REASON_LABEL, GUARD_ANSWER_TEXT
-from .fmt import capitalise, fmt_dec1, fmt_distance, fmt_int, js_round, lower_first, sector_word
+from .fmt import NBSP, capitalise, fmt_dec1, fmt_distance, fmt_int, js_round, lower_first, sector_word
 
 # ── checks ──────────────────────────────────────────────────────────────────
 
 RULES = {
-    "POS": "Fails when the claimed position is more than 150 m (or 2.5 × the uncertainty) from the measured one.",
-    "PHYS": "Fails when the drone jumps or reports a speed above 100 m/s, or climbs or descends faster than 50 m/s.",
-    "RSSI": "Fails when the signal is more than 10 dB stronger than any drone could produce at the claimed distance. Not checked under 100 m.",
-    "MULTI": "Fails when one transmitter sends 3 or more different drone IDs within 60 s.",
-    "BURST": "Fails when 5 or more new drones appear within 10 s.",
-    "OPDIST": "Fails when the pilot is more than 10 km from the drone.",
+    "POS": "Fails when the claimed position is more than 150 m (or 2.5 × the uncertainty) from the measured one.",
+    "PHYS": "Fails when the drone jumps or reports a speed above 100 m/s, or climbs or descends faster than 50 m/s.",
+    "RSSI": "Fails when the signal is more than 10 dB stronger than any drone could produce at the claimed distance. Not checked under 100 m.",
+    "MULTI": "Fails when one transmitter sends 3 or more different drone IDs within 60 s.",
+    "BURST": "Fails when 5 or more new drones appear within 10 s.",
+    "OPDIST": "Fails when the pilot is more than 10 km from the drone.",
 }
 
 PASSED = {
@@ -31,12 +31,12 @@ PASSED = {
 # fewer than 3 nodes so nothing is measured). These two "Not checked" sentences are the smallest
 # wording that stays honest (principle 3); the check counts as passed.
 NOT_CHECKED_NO_CLAIM = "Not checked: no claimed position received yet."
-NOT_CHECKED_NO_MEASURE = "Not checked: our sensors can't measure the position (fewer than 3 nodes hear it)."
+NOT_CHECKED_NO_MEASURE = f"Not checked: our sensors can't measure the position (fewer than 3{NBSP}nodes hear it)."
 
 
 def pos_failed_sentence(d: dict) -> str:
     return (f"It claims to be {fmt_distance(d['gap'])} {sector_word(d['bearing'])} of where our sensors "
-            f"measure it ({d['nodes']} nodes, ±{fmt_int(d['radius'])} m).")
+            f"measure it ({d['nodes']}{NBSP}nodes, ±{fmt_int(d['radius'])}{NBSP}m).")
 
 
 def pos_verdict(d: dict) -> str:
@@ -55,24 +55,24 @@ def failed_sentence(code: str, d: dict) -> str:
     if code == "PHYS":
         kind = d.get("kind")
         if kind == "jump":
-            return (f"It jumped {fmt_distance(d['d'])} in {fmt_dec1(d['dt'])} s ({fmt_int(d['v'])} m/s); "
+            return (f"It jumped {fmt_distance(d['d'])} in {fmt_dec1(d['dt'])}{NBSP}s ({fmt_int(d['v'])}{NBSP}m/s); "
                     f"no drone flies that fast.")
         if kind == "speed":
-            return f"It reports {fmt_int(d['v'])} m/s."
+            return f"It reports {fmt_int(d['v'])}{NBSP}m/s."
         if kind == "vspeed":
             # PARALLAX-QUESTION: brief has one "It reports {v} m/s." template; vertical speed says so.
-            return f"It reports {fmt_int(d['v'])} m/s vertical."
+            return f"It reports {fmt_int(d['v'])}{NBSP}m/s vertical."
         # kind == "climb"
         # PARALLAX-QUESTION: brief has no template for an altitude jump; follows the jump sentence.
-        return (f"It changed altitude {fmt_distance(d['d'])} in {fmt_dec1(d['dt'])} s ({fmt_int(d['v'])} m/s); "
+        return (f"It changed altitude {fmt_distance(d['d'])} in {fmt_dec1(d['dt'])}{NBSP}s ({fmt_int(d['v'])}{NBSP}m/s); "
                 f"no drone climbs that fast.")
     if code == "RSSI":
-        return (f"Signal {fmt_int(d['rssi'])} dBm is too strong for {fmt_distance(d['d'])} away "
-                f"(expected below {fmt_int(d['limit'])} dBm).")
+        return (f"Signal {fmt_int(d['rssi'])}{NBSP}dBm is too strong for {fmt_distance(d['d'])} away "
+                f"(expected below {fmt_int(d['limit'])}{NBSP}dBm).")
     if code == "MULTI":
-        return f"One transmitter sent {d['n']} different drone IDs in 60 s."
+        return f"One transmitter sent {d['n']}{NBSP}different drone IDs in 60{NBSP}s."
     if code == "BURST":
-        return f"{d['n']} new drones appeared within 10 s."
+        return f"{d['n']}{NBSP}new drones appeared within 10{NBSP}s."
     if code == "OPDIST":
         return f"The pilot is {fmt_distance(d['d'])} from the drone."
     raise ValueError(code)
@@ -142,8 +142,8 @@ def assessment_amber(gap: float | None, level_reason: str) -> str:
 def level_reason(n: int, measured: bool, decoded: bool) -> str:
     if not decoded:
         # PARALLAX-QUESTION: brief gives reasons only by node count; an undecoded transmitter says why.
-        return f"No Remote ID decoded yet; heard by {n} node{'s' if n != 1 else ''}"
-    nodes = f"Heard by {n} node{'s' if n != 1 else ''}"
+        return f"No Remote ID decoded yet; heard by {n}{NBSP}node{'s' if n != 1 else ''}"
+    nodes = f"Heard by {n}{NBSP}node{'s' if n != 1 else ''}"
     return f"{nodes}: position measured" if measured else f"{nodes}: position can't be measured"
 
 
@@ -159,6 +159,10 @@ T_LOST = "Lost contact"
 
 def t_escalated(codes: list[str]) -> str:
     return f"Escalated: ID looks fake ({', '.join(codes)})"
+
+
+def t_also_failed(codes: list[str]) -> str:
+    return f"Also failed: {', '.join(codes)}"
 
 
 def t_guard(answer: str) -> str:
@@ -191,4 +195,4 @@ def location_phrase(e: float, n: float, inside: bool, edge_m: float, bearing: fl
         return f"Near the {sector} fence"
     if inside:
         return "Inside the site"
-    return f"{fmt_int(round_to(edge_m, 50))} m {sector} of the site"
+    return f"{fmt_int(round_to(edge_m, 50))}{NBSP}m {sector} of the site"

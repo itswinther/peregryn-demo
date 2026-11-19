@@ -12,6 +12,7 @@ from zoneinfo import ZoneInfo
 NBSP = " "
 MINUS = "−"
 DASH = "—"
+NBHY = "\u2011"  # non-breaking hyphen in "take‑off" (findings report 1, F10)
 HEL = ZoneInfo("Europe/Helsinki")
 
 
@@ -44,20 +45,20 @@ def fmt_distance(m: float | None) -> str:
     if m is None:
         return DASH
     if js_round(m) < 1000:
-        return f"{fmt_int(m)} m"
-    return f"{fmt_dec1(m / 1000)} km"
+        return f"{fmt_int(m)}{NBSP}m"
+    return f"{fmt_dec1(m / 1000)}{NBSP}km"
 
 
 def fmt_height(m: float | None, ref: str | None = "takeoff") -> str:
     if m is None:
         return DASH
-    return f"{fmt_int(m)} m above {'ground' if ref == 'ground' else 'take-off'}"
+    return f"{fmt_int(m)}{NBSP}m above {'ground' if ref == 'ground' else 'take' + NBHY + 'off'}"
 
 
 def fmt_speed(ms: float | None) -> str:
     if ms is None:
         return DASH
-    return f"{fmt_dec1(ms)} m/s"
+    return f"{fmt_dec1(ms)}{NBSP}m/s"
 
 
 SECTOR_ABBR = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
@@ -80,27 +81,27 @@ def fmt_heading(deg: float | None) -> str:
     if deg is None:
         return DASH
     d = js_round(((deg % 360) + 360) % 360) % 360
-    return f"{d:03d}° ({sector_abbr(d)})"
+    return f"{d:03d}°{NBSP}({sector_abbr(d)})"
 
 
 def fmt_latlon(p: dict | None, radius_m: float | None = None, digits: int = 5) -> str:
     if not p:
         return DASH
-    lat = f"{_to_fixed(abs(p['lat']), digits)}° {'N' if p['lat'] >= 0 else 'S'}"
-    lon = f"{_to_fixed(abs(p['lon']), digits)}° {'E' if p['lon'] >= 0 else 'W'}"
-    r = f" ±{fmt_int(radius_m)} m" if radius_m is not None else ""
+    lat = f"{_to_fixed(abs(p['lat']), digits)}°{NBSP}{'N' if p['lat'] >= 0 else 'S'}"
+    lon = f"{_to_fixed(abs(p['lon']), digits)}°{NBSP}{'E' if p['lon'] >= 0 else 'W'}"
+    r = f"{NBSP}±{fmt_int(radius_m)}{NBSP}m" if radius_m is not None else ""
     return f"{lat}, {lon}{r}"
 
 
 def fmt_dbm(dbm: float) -> str:
-    return f"{fmt_int(dbm)} dBm"
+    return f"{fmt_int(dbm)}{NBSP}dBm"
 
 
 def fmt_heard_by(lst: list[dict]) -> str:
     if not lst:
         return DASH
     return " · ".join(
-        f"{h['node']} {fmt_dbm(h['rssiDbm'])}" if i == 0 else f"{h['node']} {fmt_int(h['rssiDbm'])}"
+        f"{h['node']}{NBSP}{fmt_dbm(h['rssiDbm'])}" if i == 0 else f"{h['node']}{NBSP}{fmt_int(h['rssiDbm'])}"
         for i, h in enumerate(lst)
     )
 
@@ -168,7 +169,7 @@ def fmt_iso_utc(t: float | str) -> str:
 def fmt_etrs(c: dict | None) -> str:
     if not c:
         return DASH
-    return f"N {fmt_int(c['n'])} E {fmt_int(c['e'])}"
+    return f"N{NBSP}{fmt_int(c['n'])} E{NBSP}{fmt_int(c['e'])}"
 
 
 def capitalise(s: str) -> str:
