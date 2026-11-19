@@ -142,6 +142,14 @@ function PolicePackage({ pkg }: { pkg: EvidencePackage }) {
       ? fmtLatLon(lastSample.measured, lastSample.radiusM)
       : DASH;
   const guardAnswer = i.timeline.filter((e) => e.kind === "guard_answer");
+  // Data wins (orchestrator, build log): a Measured or Gap column with one value on every non-"—" row is
+  // stated once above the table instead.
+  const constant = (vals: string[]) => {
+    const v = vals.filter((x) => x !== DASH);
+    return v.length > 1 && v.every((x) => x === v[0]) ? v[0] : null;
+  };
+  const measuredConst = constant(pkg.samples.map((s) => fmtLatLon(s.measured, s.radiusM)));
+  const gapConst = constant(pkg.samples.map((s) => fmtDistance(s.gapM)));
   return (
     <article className="doc-body">
       <h1 className="t-title doc-title">
@@ -195,13 +203,23 @@ function PolicePackage({ pkg }: { pkg: EvidencePackage }) {
 
       <section>
         <h2 className="t-title">3 Positions (every 5 s)</h2>
+        {measuredConst && (
+          <p className="t-body">
+            Measured by our sensors on every sample: <span className="t-data">{measuredConst}</span>.
+          </p>
+        )}
+        {gapConst && (
+          <p className="t-body">
+            Gap between claimed and measured: <span className="t-data">{gapConst}</span> on every sample with a claimed position.
+          </p>
+        )}
         <table className="data-table positions">
           <thead>
             <tr>
               <th scope="col" className="t-small">Time (EET / UTC)</th>
               <th scope="col" className="t-small">Claimed (Remote ID)</th>
-              <th scope="col" className="t-small">Measured (sensors)</th>
-              <th scope="col" className="t-small num-col">Gap</th>
+              {!measuredConst && <th scope="col" className="t-small">Measured (sensors)</th>}
+              {!gapConst && <th scope="col" className="t-small num-col">Gap</th>}
             </tr>
           </thead>
           <tbody>
@@ -213,8 +231,8 @@ function PolicePackage({ pkg }: { pkg: EvidencePackage }) {
                   <span className="muted">{fmtIsoUtc(s.t)}</span>
                 </td>
                 <td className="mono-cell num">{fmtLatLon(s.claimed)}</td>
-                <td className="mono-cell num">{fmtLatLon(s.measured, s.radiusM)}</td>
-                <td className="mono-cell num num-col">{fmtDistance(s.gapM)}</td>
+                {!measuredConst && <td className="mono-cell num">{fmtLatLon(s.measured, s.radiusM)}</td>}
+                {!gapConst && <td className="mono-cell num num-col">{fmtDistance(s.gapM)}</td>}
               </tr>
             ))}
           </tbody>

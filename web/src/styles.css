@@ -1417,3 +1417,7 @@ html[data-route="guard"] body {
 .scene3d canvas {
   display: block;
 }
+.cer + p,
+.cer + p + .choice {
+  margin-top: var(--s4);
+}

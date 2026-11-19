@@ -258,6 +258,8 @@ export function Guard() {
     };
   }, [ringing]);
 
+  // PARALLAX-QUESTION: 6.4 says the disconnected text is `g-text` on `g-caution`, which is light on amber
+  // (unreadable); section 7 lists `g-bg` text on `g-caution` for this band. Used `g-bg`.
   const disconnectedBand =
     started && conn.status === "lost" ? (
       <div className="g-disconnected g-body" role="alert">
@@ -323,6 +325,8 @@ export function Guard() {
         {disconnectedBand}
         <div className="g-pad">
           <span className="g-wordmark">Peregryn</span>
+          {/* PARALLAX-QUESTION: 6.4 asks 24 px for "On patrol" and "Drone alert"; the type scale has no 24 px
+              token (g-band is 28 px and names "Drone alert"). Used g-band for both. */}
           <h1 className="g-band g-heading">On patrol</h1>
           <p className="g-body">No drone alerts.</p>
           {connected && (

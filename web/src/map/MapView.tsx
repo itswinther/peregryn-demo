@@ -93,6 +93,8 @@ export function SiteLayers({ site, labels = true }: { site: Site; labels?: boole
   );
 }
 
+// PARALLAX-QUESTION: 6.1 writes "N3 · no data" but acceptance asks every simulated node to read SIM on the map;
+// a stopped simulated node reads "N3 SIM · no data".
 export function nodeLabel(n: Node): string {
   const base = n.simulated ? `${n.id} SIM` : n.id;
   return n.receiving ? base : `${base} · no data`;
@@ -351,6 +353,8 @@ export function MapView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [map, viewSeq, selectedOpen?.claimed.position?.lat, selectedOpen?.claimed.position?.lon, selectedOpen?.measured?.position.lat, selectedOpen?.id, selectedOpen?.gapM]);
 
+  // PARALLAX-QUESTION: with many drones (swarm: 9) the "Claimed · {uas_id}" labels would draw over each other;
+  // above 3 open incidents only the selected one is labelled (the others carry it as a tooltip).
   const labelAll = shown.length <= 3;
   const arrowColour = selectedOpen && !frozen && !isStale(selectedOpen, now) ? `chip-${selectedOpen.severity}` : "chip-stale";
 
