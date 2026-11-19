@@ -1,0 +1,36 @@
+{
+  "name": "Otaniemi substation",
+  "label": "Otaniemi substation · Demo site",
+  "mapLabel": "Otaniemi substation (demo site)",
+  "address": "Otakaari 1, 02150 Espoo",
+  "centre": { "lat": 60.18696, "lon": 24.82908 },
+  "polygon": [
+    { "lat": 60.1866, "lon": 24.828 },
+    { "lat": 60.18732, "lon": 24.828 },
+    { "lat": 60.18732, "lon": 24.83017 },
+    { "lat": 60.1866, "lon": 24.83017 }
+  ],
+  "zoneRadiusM": 300,
+  "nodes": [
+    { "id": "N1", "name": "Undergraduate Centre", "position": { "lat": 60.1866, "lon": 24.828 }, "simulated": false },
+    { "id": "N2", "name": "NE fence", "position": { "lat": 60.18732, "lon": 24.83017 }, "simulated": true },
+    { "id": "N3", "name": "SE fence", "position": { "lat": 60.1866, "lon": 24.83017 }, "simulated": true },
+    { "id": "N4", "name": "NW fence", "position": { "lat": 60.18732, "lon": 24.828 }, "simulated": true }
+  ],
+  "benchOffsetEastM": 2,
+  "offlineImage": {
+    "url": "/offline-otaniemi.png",
+    "bounds": [[60.1786, 24.8120], [60.1953, 24.8462]]
+  },
+  "basemap": {
+    "operator": "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+    "guard": "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+    "attribution": "Tiles © Esri — Esri, HERE, Garmin, © OpenStreetMap contributors, and the GIS user community"
+  },
+  "nodePorts": { "N1": [] },
+  "benchPort": null,
+  "serialBaud": 115200,
+  "simWifiMac": "02:7E:57:BE:4C:01",
+  "incidentYear": 2026,
+  "guards": ["G1"]
+}
