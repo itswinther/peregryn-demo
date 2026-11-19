@@ -1,6 +1,6 @@
 # Findings report 1 (Peregryn)
 
-Run 1, 19.11.2026, 10:05 UTC. Critic report: `docs/parallax/critic-report-1.md`; critic screenshots: `docs/parallax/critic-screens/run1-*`. Orchestrator checks ran on the dev stack (:5173/:8000) and the production build served by the hub (:8001), both on the simulator. Deadline 12:03 UTC; 11:50–12:03 is reserved for your own look.
+Run 1, 19.11.2026, 09:57 UTC. Critic report: `docs/parallax/critic-report-1.md`; critic screenshots: `docs/parallax/critic-screens/run1-*`. Orchestrator checks ran on the dev stack (:5173/:8000) and the production build served by the hub (:8001), both on the simulator. Deadline 12:03 UTC; 11:50–12:03 is reserved for your own look.
 
 ## First-screen test
 - **1920×970, cold, seed state (amber, accepted): all five questions answered without a click, and every answer matches the data.**
@@ -171,5 +171,5 @@ Verdicts: **confirmed**, **partly right** or **rejected**. ✎ marks a fix that 
 
 ## Total
 - **Recommended, all confirmed and partly right except F11 and F14:** about 2 h 10 min of work. Run in parallel by two builders (hub: F4 hub part, F7, F10 hub part; UI: the rest), that is about 1 h 15 min of wall time.
-- **Time left:** it is 10:05 UTC. 1 h 45 min remain until 11:50, then 13 min for your look.
+- **Time left:** it is 09:57 UTC. 1 h 53 min remain until 11:50, then 13 min for your look.
 - If you want a shorter set: F1, F2, F3, F4, F6 and F10 are the ones a judge sees in the hero moment and on the projector, about 1 h 15 min of work and about 40 min wall time.
