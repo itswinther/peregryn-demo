@@ -38,3 +38,14 @@ One line per decision that departs from or fills a gap in the brief, with the re
 - **Gap: cold open.** The hub runs `POST /api/demo/reset` logic at start-up, so a cold open of 6.1 always shows the section 8 opening state.
 - **Gap: mock frames in the UI.** `?mock=seed|teleport|empty|swarm` on 6.1 (and `?mock=standby|alert` on /guard) renders the contract's mock frames instead of the WebSocket, for building before the hub is ready and for checking states the live demo reaches only by script.
 - **Servers during the build:** Vite and the hub run as two separate background processes (not `dev.sh`), so the logic builder can restart the hub without killing Vite. `dev.sh` is unchanged for the founder.
+
+## Deadline and time plan (set 09:33 UTC = 11:33 EET)
+- **Founder set a deadline:** demo ready within 2 h 30 min, at 12:03 UTC (14:03 EET). The brief had none, so this replaces "no time plan". Phases:
+  - 09:35–10:15 builders finish (hard stops: logic 10:10, UI 10:15). UI priority: guard app and live screen → evidence (police package) → sensors → half-screen → CER tab.
+  - 10:15–10:50 integration: first-screen test, hero moment, page checks at every viewport, cold opens, fixes.
+  - 10:50–11:20 critic run 1, scoped to the primary viewport, the hero script, the guard app and the ban list (the full section 14 walk-through doesn't fit).
+  - 11:20–11:35 verify findings, findings report, founder picks fixes.
+  - 11:35–11:50 apply chosen fixes, re-run hero and page checks.
+  - 11:50–12:03 reserved for the founder's own look and hand-over; never borrowed.
+  - No second critic run.
+- **Cut (time):** 3D toggle, first on the cut line, is cut unless it already works by 10:00 UTC; if cut, the 3D option is removed from the map toolbar.

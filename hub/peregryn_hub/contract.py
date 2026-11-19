@@ -235,15 +235,15 @@ class GuardState(M):
 
 
 class Etrs(M):
-    n: float
-    e: float
+    n: int  # integer metres
+    e: int
 
 
 class Pilot(M):
     position: Optional[LatLon]
     altitude_m: Optional[float]
     location_type: Optional[Literal["takeoff", "live", "fixed"]]
-    etrs_tm35fin: Optional[Etrs]
+    etrs_tm35fin: Optional[Etrs] = Field(alias="etrsTm35fin")
 
 
 class Sample(M):
