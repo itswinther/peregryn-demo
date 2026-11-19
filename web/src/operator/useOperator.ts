@@ -196,6 +196,7 @@ export function useOperator(): OperatorSource {
             state: "accepted",
             escalated: false,
             acceptedAt: now,
+            acceptedBy: "operator",
             timeline: add(i, { t: now, kind: "accepted", text: "Accepted by Operator" }),
           })),
         dispatch: (id) =>

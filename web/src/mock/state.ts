@@ -39,8 +39,8 @@ const RULES: Record<CheckCode, string> = {
   POS: "Fails when the claimed position is more than 150 m (or 2.5 × the uncertainty) from the measured one.",
   PHYS: "Fails when the claimed track implies more than 60 m/s or a climb no drone can make.",
   RSSI: "Fails when the signal is stronger than a transmitter at the claimed distance could produce. Not checked under 100 m.",
-  MULTI: "Fails when one radio address sends more than one drone ID within 60 s.",
-  BURST: "Fails when more than 3 new drones appear within 10 s.",
+  MULTI: "Fails when one radio address sends more than one drone ID within 60 s.",
+  BURST: "Fails when more than 3 new drones appear within 10 s.",
   OPDIST: "Fails when the pilot position is more than 5 km from the drone.",
 };
 const ORDER: CheckCode[] = ["POS", "PHYS", "RSSI", "MULTI", "BURST", "OPDIST"];
@@ -139,6 +139,7 @@ function closedSeed(): Incident {
     escalated: false,
     receivedAt: iso(C0_FIRST),
     acceptedAt: iso(C0_FIRST + 12_000),
+    acceptedBy: "operator",
     lastHeardAt: iso(C0_CLOSED),
     inZone: true,
     distanceToSiteM: measuredDist,
@@ -197,6 +198,7 @@ function seedIncident(nowMs: number): Incident {
     escalated: false,
     receivedAt: iso(I1_FIRST),
     acceptedAt: iso(I1_FIRST),
+    acceptedBy: "demo_seed",
     lastHeardAt: iso(nowMs - 200),
     inZone: true,
     distanceToSiteM: measuredDist,
@@ -248,6 +250,7 @@ function teleportIncident(nowMs: number): Incident {
     escalated: true,
     receivedAt: iso(received),
     acceptedAt: null,
+    acceptedBy: null,
     distanceToSiteM: distToPolygonM(measured, polygon),
     gapM: gap,
     headline: `Drone in protected zone. ID looks fake: ${verdict}.`,
@@ -262,9 +265,9 @@ function teleportIncident(nowMs: number): Incident {
     },
     measured: { position: measured, radiusM: 40, heardBy: HEARD_TELEPORT },
     checks: checks({
-      POS: `It claims to be ${fmtDistance(gap)} ${dir} of where our sensors measure it (4 nodes, ±${fmtInt(40)} m).`,
-      PHYS: `It jumped ${fmtDistance(jump)} in ${fmtDec1(3)} s (${fmtInt(jump / 3)} m/s); no drone flies that fast.`,
-      RSSI: `Signal ${fmtInt(-52)} dBm is too strong for ${fmtDistance(gap)} away (expected below ${fmtInt(-83)} dBm).`,
+      POS: `It claims to be ${fmtDistance(gap)} ${dir} of where our sensors measure it (4 nodes, ±${fmtInt(40)} m).`,
+      PHYS: `It jumped ${fmtDistance(jump)} in ${fmtDec1(3)} s (${fmtInt(jump / 3)} m/s); no drone flies that fast.`,
+      RSSI: `Signal ${fmtInt(-52)} dBm is too strong for ${fmtDistance(gap)} away (expected below ${fmtInt(-83)} dBm).`,
     }),
     timeline: [
       ...base.timeline,
@@ -287,8 +290,8 @@ function swarmIncident(i: number, nowMs: number): Incident {
   const measuredDist = distToPolygonM(measured, polygon);
   const id = `TESTSWARM0${i + 1}`;
   const failed = {
-    MULTI: "One transmitter sent 8 different drone IDs in 60 s.",
-    BURST: "8 new drones appeared within 10 s.",
+    MULTI: "One transmitter sent 8 different drone IDs in 60 s.",
+    BURST: "8 new drones appeared within 10 s.",
   };
   return {
     id: `2026-${String(i + 2).padStart(4, "0")}`,
@@ -304,11 +307,12 @@ function swarmIncident(i: number, nowMs: number): Incident {
     escalated: false,
     receivedAt: iso(received),
     acceptedAt: null,
+    acceptedBy: null,
     lastHeardAt: iso(nowMs - 300),
     inZone: true,
     distanceToSiteM: measuredDist,
     gapM: gap,
-    headline: `Drone in protected zone. ID looks fake: one transmitter sent 8 different drone IDs in 60 s.`,
+    headline: `Drone in protected zone. ID looks fake: one transmitter sent 8 different drone IDs in 60 s.`,
     claimed: {
       position: claimed,
       accuracyM: 10,
@@ -330,7 +334,7 @@ function swarmIncident(i: number, nowMs: number): Incident {
     firstHeardAt: iso(received),
     closedAt: null,
     closeNote: null,
-    assessment: "One transmitter sent 8 different drone IDs in 60 s.",
+    assessment: "One transmitter sent 8 different drone IDs in 60 s.",
     heardBy: HEARD_SEED,
     claimedDistanceToSiteM: distToPolygonM(claimed, polygon),
     measuredDistanceToSiteM: measuredDist,
@@ -428,7 +432,7 @@ export function mockEvidence(): EvidencePackage {
     exportedBy: "Operator · Control room",
     cerDraft: {
       detected: `${fmtDateTime(inc.firstHeardAt)}, by Peregryn passive Remote ID sensors at Otaniemi substation (4 nodes: 1 real, 3 simulated). Accepted by the alarm centre operator at ${fmtTime(inc.acceptedAt!)}.`,
-      nature: `A multirotor drone (Remote ID TESTBENCH0001) flew inside the 300 m protected zone for 3 min, 20 m above take-off, closest ${fmtDistance(inc.measuredDistanceToSiteM)} from the site fence. All Remote ID checks passed.`,
+      nature: `A multirotor drone (Remote ID TESTBENCH0001) flew inside the 300 m protected zone for 3 min, ${fmtHeight(20)}, closest ${fmtDistance(inc.measuredDistanceToSiteM)} from the site fence. All Remote ID checks passed.`,
       likelyCause: "Harmless or authorised flight (alarm centre close reason).",
       dueBy: iso(C0_FIRST + 24 * 3600_000),
     },

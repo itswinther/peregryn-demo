@@ -64,6 +64,7 @@ export function PoliceDialog({
           Mark as notified
         </button>
       </div>
+      {ticked.length === 0 && <p className="t-small muted dialog-hint">Tick at least one criterion.</p>}
     </Dialog>
   );
 }

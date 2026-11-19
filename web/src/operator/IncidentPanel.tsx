@@ -12,7 +12,7 @@ import {
   fmtTime,
   fmtTimeHm,
 } from "../contract";
-import { closeReasonLabel, isLost, stateText, timerView } from "../lib/incidents";
+import { closeReasonLabel, countJumps, isLost, stateText, timerView } from "../lib/incidents";
 import { IC, SeverityLabel } from "./common";
 
 export type Primary =
@@ -100,6 +100,7 @@ export function IncidentPanel({
   const accepted = i.state !== "new" && i.state !== "closed";
   const closePrimary = primary.kind === "closeIncident" || primary.kind === "closeLost";
   const lost = isLost(i, now);
+  const jumps = countJumps(i.claimed.track);
 
   return (
     <section className="panel scroll" aria-label="Incident">
@@ -208,7 +209,14 @@ export function IncidentPanel({
           <tbody>
             <tr>
               <th scope="row">Position</th>
-              <td className="t-data">{fmtLatLon(i.claimed.position, i.claimed.accuracyM)}</td>
+              <td className="t-data">
+                {fmtLatLon(i.claimed.position, i.claimed.accuracyM)}
+                {jumps >= 2 && (
+                  <span className="cvm-note t-small muted">
+                    Jumps back and forth: {jumps} jumps in 60 s (see PHYS)
+                  </span>
+                )}
+              </td>
               <td className="t-data">{i.measured ? fmtLatLon(i.measured.position, i.measured.radiusM) : DASH}</td>
             </tr>
             <tr>

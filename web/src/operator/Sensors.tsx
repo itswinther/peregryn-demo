@@ -11,19 +11,19 @@ import { useOperator } from "./useOperator";
 function ago(iso: string | null, now: number): string {
   if (!iso) return DASH;
   const s = Math.max(0, (now - Date.parse(iso)) / 1000);
-  return s < 60 ? `${fmtInt(Math.floor(s))} s ago` : `${fmtAge(s)} ago`;
+  return s < 60 ? `${fmtInt(Math.floor(s))} s ago` : `${fmtAge(s)} ago`;
 }
 
 function boards(n: Node, now: number): string {
   if (n.simulated || !n.boards) return DASH;
   if (n.boardStatusAt) {
     const age = (now - Date.parse(n.boardStatusAt)) / 1000;
-    if (age > BOARD_STATUS_STALE_S) return `Board status ${fmtInt(Math.floor(age))} s old`;
+    if (age > BOARD_STATUS_STALE_S) return `Board status ${fmtInt(Math.floor(age))} s old`;
   }
   return `WiFi ${n.boards.wifi ?? "no status"} · BLE ${n.boards.ble ?? "no status"}`;
 }
 
-const COLS = ["Node", "Location", "Type", "Radios", "Status", "Last packet", "Packets (5 min)", "Boards"];
+const COLS = ["Node", "Location", "Type", "Status", "Last packet", "Packets (5\u00a0min)", "Boards"];
 
 export function Sensors() {
   const src = useOperator();
@@ -45,7 +45,10 @@ export function Sensors() {
   let summary = "";
   if (state && state.nodes.length) {
     const s = sensorSummary(state);
-    summary = `${s.receiving} of ${s.total} nodes receiving · ${s.real} real, ${s.sim} simulated · Remote ID only`;
+    // F12: radios are the same on every node, so they are stated once here instead of in a column.
+    const radios = [...new Set(state.nodes.map((n) => n.radios).filter(Boolean))];
+    const radiosText = radios.length === 1 ? ` · All nodes: ${radios[0]}` : "";
+    summary = `${s.receiving} of ${s.total} nodes receiving · ${s.real} real, ${s.sim} simulated${radiosText} · Remote ID only`;
   }
 
   return (
@@ -59,19 +62,18 @@ export function Sensors() {
         ) : (
           <table className="data-table sensors-table">
             <colgroup>
-              <col style={{ width: "6%" }} />
-              <col style={{ width: "17%" }} />
-              <col style={{ width: "9%" }} />
-              <col style={{ width: "16%" }} />
-              <col style={{ width: "11%" }} />
-              <col style={{ width: "10%" }} />
-              <col style={{ width: "10%" }} />
+              <col style={{ width: "7%" }} />
               <col style={{ width: "21%" }} />
+              <col style={{ width: "11%" }} />
+              <col style={{ width: "14%" }} />
+              <col style={{ width: "12%" }} />
+              <col style={{ width: "12%" }} />
+              <col style={{ width: "23%" }} />
             </colgroup>
             <thead>
               <tr>
                 {COLS.map((c, k) => (
-                  <th key={c} scope="col" className={`t-small${k === 6 ? " num-col" : ""}`}>
+                  <th key={c} scope="col" className={`t-small${k === 5 ? " num-col" : ""}`}>
                     {c}
                   </th>
                 ))}
@@ -100,7 +102,6 @@ export function Sensors() {
                     {n.name}
                   </td>
                   <td>{n.simulated ? "Simulated" : "Real"}</td>
-                  <td>{n.radios || DASH}</td>
                   <td className="nowrap">
                     {n.receiving ? (
                       <span className="status-ok">

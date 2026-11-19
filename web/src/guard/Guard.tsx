@@ -96,7 +96,7 @@ function MiniMap({ alert, polygon, colour }: { alert: GuardAlert; polygon: LatLo
         doubleClickZoom={false}
         className="leaflet-map g-leaflet"
       >
-        <TileLayer url={SITE_CONFIG.basemap.guard} attribution={SITE_CONFIG.basemap.attribution} maxNativeZoom={SITE_CONFIG.basemap.maxNativeZoom} maxZoom={SITE_CONFIG.basemap.maxZoom} />
+        <TileLayer url={SITE_CONFIG.basemap.guard} attribution="© Esri · © OpenStreetMap contributors" maxNativeZoom={SITE_CONFIG.basemap.maxNativeZoom} maxZoom={SITE_CONFIG.basemap.maxZoom} />
         <Polygon positions={polygon.map(ll)} interactive={false} pathOptions={{ color: COLOR.gMuted, weight: 1.5, fill: false }} />
         <Circle
           center={ll(alert.approx)}
@@ -295,6 +295,9 @@ export function Guard() {
                   <span>{label}</span>
                 </span>
                 {action}
+                {label === "Connected to control room" && !connected && (
+                  <span className="g-muted">Not connected yet: alerts won't arrive.</span>
+                )}
                 {label === "Vibration works" && vibrateOk === false && (
                   <span className="g-muted">This phone or browser can't vibrate.</span>
                 )}
@@ -408,16 +411,16 @@ export function Guard() {
         <span className="g-band">Drone alert</span>
         <SeverityWord severity={alert.severity} />
         <span className="g-body">
-          Sent <span className="mono">{fmtTime(alert.sentAt)}</span> · {fmtInt(sentAgo)} s ago
+          Sent <span className="mono">{fmtTime(alert.sentAt)}</span> · {fmtInt(sentAgo)} s ago
         </span>
       </div>
       {staleS > GUARD_STALE_AFTER_S && (
-        <p className="g-stale g-body">Last update {fmtInt(Math.floor(staleS / 60))} min ago</p>
+        <p className="g-stale g-body">Last update {fmtInt(Math.floor(staleS / 60))} min ago</p>
       )}
       <div className="g-location">
         <p className="g-place">{alert.locationPhrase}</p>
-        <p className="g-body">Within about {fmtInt(alert.radiusM)} m</p>
-        <p className="g-body g-muted">Keep 150 m away. Don't look for the pilot.</p>
+        <p className="g-body">Within about {fmtInt(alert.radiusM)} m</p>
+        <p className="g-body g-muted">Keep 150 m away. Don't look for the pilot.</p>
       </div>
       <MiniMap alert={alert} polygon={state?.site.polygon ?? [...SITE_CONFIG.polygon]} colour={sevColour} />
       <div className="g-answers">

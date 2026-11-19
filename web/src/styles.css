@@ -427,23 +427,20 @@ textarea {
   --ok: var(--stale);
 }
 
-/* Half-screen 960 × 970: map on top (45 %), tab bar "Alarms · Incident", the panel below scrolls with the page. */
+/* Half-screen 960 × 970 (F6): fixed height. Map at 45 % of the space between the headline strip and the status
+   bar, then the tab bar "Alarms · Incident", then the selected panel, which scrolls on its own. */
 @media (max-width: 1099px) {
-  .live {
-    height: auto;
-    min-height: 100vh;
-  }
   .live-body {
     display: flex;
     flex-direction: column;
   }
   .col-map {
-    height: 45vh;
-    min-height: 320px;
-    flex: none;
+    flex: 0 0 45%;
+    min-height: 0;
   }
   .mobile-tabs {
     display: flex;
+    flex: none;
     background: var(--surface);
     border-top: 1px solid var(--border);
     border-bottom: 1px solid var(--border);
@@ -465,19 +462,12 @@ textarea {
   .col-alarms,
   .col-panel {
     border: none;
-    flex: 1;
+    flex: 1 1 0;
+    min-height: 0;
   }
   .live[data-mobile-tab="alarms"] .col-panel,
   .live[data-mobile-tab="incident"] .col-alarms {
     display: none;
-  }
-  .alarms,
-  .panel {
-    height: auto;
-    overflow: visible;
-  }
-  .alarms-rows {
-    overflow: visible;
   }
   .topbar-user {
     display: none;
@@ -1420,4 +1410,30 @@ html[data-route="guard"] body {
 .cer + p,
 .cer + p + .choice {
   margin-top: var(--s4);
+}
+.mk-label-top {
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.cvm-note {
+  display: block;
+  margin-top: 2px;
+  font-family: var(--sans);
+}
+/* F5: a node fault is a fault, not an alarm: `text` colour, weight 600, never red. */
+.statusbar-fault-text {
+  color: var(--text);
+  font-weight: 600;
+}
+.dialog-hint { text-align: right; }
+.scene-labels {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.scene-label {
+  top: 0;
+  left: 0;
 }

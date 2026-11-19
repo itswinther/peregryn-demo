@@ -241,7 +241,7 @@ export function Live() {
             </Suspense>
           )}
           <MapToolbar mode={mode} onMode={onModeChange} />
-          {mode === "2d" && <Legend />}
+          <Legend />
           {dialog === "police" && selected && <PoliceDialog onCancel={() => setDialog(null)} onSubmit={(c) => doPolice(selected, c)} />}
           {dialog === "close" && selected && (
             <CloseDialog onCancel={() => setDialog(null)} onSubmit={(r, n) => doClose(selected, r, n)} />

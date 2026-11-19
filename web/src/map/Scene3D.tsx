@@ -1,10 +1,13 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import type { Incident, LatLon, OperatorState } from "../contract";
-import { SITE_CONFIG } from "../contract";
+import { SITE_CONFIG, fmtDistance, sectorAbbr } from "../contract";
 import { COLOR, SEVERITY_COLOUR } from "../tokens";
-import { distM, toLocal } from "../lib/geo";
+import { bearingDeg, distM, toLocal } from "../lib/geo";
+import { ArrowRight } from "lucide-react";
+import { IC } from "../operator/common";
+import { nodeLabel } from "./MapView";
 import { isStale } from "../lib/incidents";
 
 // 6.1 3D view: ground plane in `map-base` with the site outline, zone ring and node pillars (real solid, SIM
@@ -22,7 +25,15 @@ export default function Scene3D({ state, selected, frozen, now }: Props) {
     controls: OrbitControls;
     dynamic: THREE.Group;
     fittedFor: string | null;
+    labels: { el: HTMLSpanElement; pos: THREE.Vector3 }[];
+    claimed: { pos: THREE.Vector3; text: string } | null;
+    fit: (() => void) | null;
   } | null>(null);
+  const labelHost = useRef<HTMLDivElement>(null);
+  const chipRef = useRef<HTMLButtonElement>(null);
+  const arrowRef = useRef<HTMLSpanElement>(null);
+  const [chipText, setChipText] = useState<string | null>(null);
+  const [refit, setRefit] = useState(0);
 
   // Scene, camera, renderer and orbit controls live for the component's lifetime.
   useEffect(() => {
@@ -43,7 +54,7 @@ export default function Scene3D({ state, selected, frozen, now }: Props) {
     controls.target.set(0, 0, 0);
     const dynamic = new THREE.Group();
     scene.add(dynamic);
-    ctx.current = { renderer, scene, camera, controls, dynamic, fittedFor: null };
+    ctx.current = { renderer, scene, camera, controls, dynamic, fittedFor: null, labels: [], claimed: null, fit: null };
 
     const resize = () => {
       const w = el.clientWidth || 1;
@@ -56,9 +67,52 @@ export default function Scene3D({ state, selected, frozen, now }: Props) {
     const ro = new ResizeObserver(resize);
     ro.observe(el);
     let raf = 0;
+    const v = new THREE.Vector3();
     const loop = () => {
       controls.update();
       renderer.render(scene, camera);
+      const w = el.clientWidth;
+      const h = el.clientHeight;
+      const c = ctx.current;
+      if (c) {
+        // HTML labels follow their 3D anchor points.
+        for (const l of c.labels) {
+          v.copy(l.pos).project(camera);
+          const on = v.z < 1 && Math.abs(v.x) <= 1 && Math.abs(v.y) <= 1;
+          l.el.style.display = on ? "" : "none";
+          if (on) l.el.style.transform = `translate(${((v.x + 1) / 2) * w}px, ${((1 - v.y) / 2) * h}px) translate(-50%, 6px)`;
+        }
+        // Off-scene claimed position: edge chip in the direction of the claimed position.
+        const chip = chipRef.current;
+        if (chip) {
+          let show = false;
+          if (c.claimed) {
+            v.copy(c.claimed.pos).project(camera);
+            let x = v.x;
+            let y = v.y;
+            if (v.z > 1) {
+              x = -x;
+              y = -y;
+            }
+            const inside = v.z < 1 && Math.abs(x) <= 0.92 && Math.abs(y) <= 0.92;
+            if (!inside) {
+              show = true;
+              const k = 0.9 / Math.max(Math.abs(x), Math.abs(y), 1e-6);
+              const ex = x * k;
+              const ey = y * k;
+              const px = ((ex + 1) / 2) * w;
+              const py = ((1 - ey) / 2) * h;
+              const tx = ex > 0.85 ? "-100%" : ex < -0.85 ? "0" : "-50%";
+              const ty = ey > 0.85 ? "0" : ey < -0.85 ? "-100%" : "-50%";
+              chip.style.left = `${px}px`;
+              chip.style.top = `${py}px`;
+              chip.style.transform = `translate(${tx}, ${ty})`;
+              if (arrowRef.current) arrowRef.current.style.transform = `rotate(${(Math.atan2(-y, x) * 180) / Math.PI}deg)`;
+            }
+          }
+          chip.style.display = show ? "" : "none";
+        }
+      }
       raf = requestAnimationFrame(loop);
     };
     loop();
@@ -138,6 +192,7 @@ export default function Scene3D({ state, selected, frozen, now }: Props) {
     ring.computeLineDistances();
     g.add(ring);
 
+    const labelPoints: { text: string; pos: THREE.Vector3 }[] = [];
     // Node pillars: real solid, SIM wireframe, no data in `stale`.
     const nodes = state?.nodes ?? SITE_CONFIG.nodes.map((n) => ({ ...n, receiving: true }));
     for (const n of nodes) {
@@ -151,6 +206,7 @@ export default function Scene3D({ state, selected, frozen, now }: Props) {
       );
       pillar.position.copy(P(n.position, h / 2));
       g.add(pillar);
+      labelPoints.push({ text: nodeLabel({ ...n, receiving: n.receiving && !frozen } as Parameters<typeof nodeLabel>[0]), pos: P(n.position, 0) });
     }
 
     // Measured: translucent cylinder 0–120 m.
@@ -195,8 +251,33 @@ export default function Scene3D({ state, selected, frozen, now }: Props) {
       );
     }
 
+    // HTML labels (nodes) and the claimed anchor for the edge chip.
+    const lh = labelHost.current;
+    if (lh) {
+      lh.replaceChildren();
+      c.labels = labelPoints.map((l) => {
+        const el = document.createElement("span");
+        el.className = "mk-label scene-label t-data";
+        el.textContent = l.text;
+        lh.appendChild(el);
+        return { el, pos: l.pos };
+      });
+    }
+    const sel = selected && selected.state !== "closed" ? selected : null;
+    if (sel?.claimed.position) {
+      const from = sel.measured?.position ?? site.centre;
+      const text = `Claimed ${fmtDistance(sel.gapM)} ${sectorAbbr(bearingDeg(from, sel.claimed.position))}`;
+      c.claimed = { pos: P(sel.claimed.position, sel.claimed.heightM ?? 0), text };
+      setChipText((t) => (t === text ? t : text));
+    } else {
+      c.claimed = null;
+    }
+
     // Camera: fit the selected incident once per selection (the view is the user's after that).
     const key = selected?.id ?? "none";
+    c.fit = () => {
+      c.fittedFor = null;
+    };
     if (c.fittedFor !== key) {
       c.fittedFor = key;
       const pts = [selected?.claimed.position, selected?.measured?.position].filter((p): p is LatLon => !!p).map((p) => P(p));
@@ -207,7 +288,28 @@ export default function Scene3D({ state, selected, frozen, now }: Props) {
       c.camera.far = d * 20;
       c.camera.updateProjectionMatrix();
     }
-  }, [state, selected, frozen, now]);
+  }, [state, selected, frozen, now, refit]);
 
-  return <div className="scene3d" ref={host} aria-label="3D view: drag to orbit, wheel to zoom" />;
+  const sev = frozen || !selected || selected.state === "closed" || isStale(selected, now) ? "stale" : selected.severity;
+  return (
+    <div className="scene3d" ref={host} aria-label="3D view: drag to orbit, wheel to zoom">
+      <div className="scene-labels" ref={labelHost} />
+      <button
+        ref={chipRef}
+        className={`map-chip offmap chip-${sev} t-small`}
+        style={{ display: "none" }}
+        onClick={() => {
+          const c = ctx.current;
+          if (c) c.fittedFor = null;
+          setRefit((n) => n + 1);
+        }}
+        aria-label={`${chipText ?? "Claimed"}: show both positions`}
+      >
+        <span>{chipText}</span>
+        <span ref={arrowRef} style={{ display: "inline-flex" }}>
+          <ArrowRight {...IC} />
+        </span>
+      </button>
+    </div>
+  );
 }

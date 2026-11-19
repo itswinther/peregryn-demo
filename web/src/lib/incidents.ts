@@ -1,4 +1,5 @@
 import type { Incident, IncidentState } from "../contract";
+import { distM } from "./geo";
 import { CLOSE_REASONS, LOST_AFTER_S, STALE_AFTER_S, ACCEPT_TARGET_S, fmtAge } from "../contract";
 
 // Default sort, contract section 4: open first; unaccepted first; red before amber;
@@ -73,6 +74,40 @@ export function timerView(i: Incident, nowMs: number): TimerView | null {
     if (s >= ACCEPT_TARGET_S[i.severity]) return { text: `Overdue ${fmtAge(s)}`, tone: "overdue" };
     return { text: `Waiting ${fmtAge(s)}`, tone: "normal" };
   }
+  if (i.acceptedBy === "demo_seed") return { text: "Accepted · demo seed", tone: "muted" };
   if (i.acceptedAt) return { text: `Accepted in ${fmtAge(sinceS(i.receivedAt, Date.parse(i.acceptedAt)))}`, tone: "muted" };
   return null;
+}
+
+// F1/F2: the PHYS limit. Two consecutive claimed points further apart than this speed allows are a jump:
+// the track is broken there, and the number of jumps is stated under the claimed position.
+export const JUMP_SPEED_MS = 100;
+
+type TrackPoint = Incident["claimed"]["track"][number];
+
+function isJump(a: TrackPoint, b: TrackPoint): boolean {
+  const dt = Math.max(0.001, (Date.parse(b.t) - Date.parse(a.t)) / 1000);
+  return distM(a.position, b.position) / dt > JUMP_SPEED_MS;
+}
+
+/** Runs of physically plausible consecutive points (each run is drawn as its own line). */
+export function trackRuns(track: TrackPoint[]): TrackPoint[][] {
+  const runs: TrackPoint[][] = [];
+  let cur: TrackPoint[] = [];
+  for (let k = 0; k < track.length; k++) {
+    if (k > 0 && isJump(track[k - 1], track[k])) {
+      runs.push(cur);
+      cur = [];
+    }
+    cur.push(track[k]);
+  }
+  if (cur.length) runs.push(cur);
+  return runs;
+}
+
+/** Jumps faster than JUMP_SPEED_MS in the claimed track (the contract keeps the last 60 s). */
+export function countJumps(track: TrackPoint[]): number {
+  let n = 0;
+  for (let k = 1; k < track.length; k++) if (isJump(track[k - 1], track[k])) n++;
+  return n;
 }

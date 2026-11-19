@@ -23,7 +23,7 @@ export function HeadlineStrip({
       <div className="headline headline-error" role="alert">
         <WifiOff {...IC} />
         <span className="headline-text t-headline">
-          Connection to the hub lost {fmtInt(age)} s ago. Data on screen is frozen.
+          Connection to the hub lost {fmtInt(age)} s ago. Data on screen is frozen.
         </span>
       </div>
     );
@@ -37,7 +37,7 @@ export function HeadlineStrip({
         <WifiOff {...IC} />
         {/* PARALLAX-QUESTION: 6.1 Error covers a connection that was lost; a hub that never answered has no
             "lost {age} s ago". Same strip, wording without the age. */}
-        <span className="headline-text t-headline">No connection to the hub. Retrying every 2 s.</span>
+        <span className="headline-text t-headline">No connection to the hub. Retrying every 2 s.</span>
       </div>
     );
   }

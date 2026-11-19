@@ -6,7 +6,7 @@ import type { Incident, LatLon, Node, OperatorState } from "../contract";
 import { SITE_CONFIG, STALE_AFTER_S, fmtDistance, sectorAbbr } from "../contract";
 import { COLOR, SEVERITY_COLOUR } from "../tokens";
 import { bearingDeg, distM, offsetM } from "../lib/geo";
-import { isStale } from "../lib/incidents";
+import { isStale, trackRuns } from "../lib/incidents";
 import { droneSvg, esc } from "./glyphs";
 import { IC } from "../operator/common";
 
@@ -67,7 +67,7 @@ export function SiteLayers({ site, labels = true }: { site: Site; labels?: boole
   const top = offsetM(site.centre, site.zoneRadiusM, 0);
   const north = Math.max(...site.polygon.map((p) => p.lat));
   const zoneLabel = useMemo(
-    () => L.divIcon({ className: "mk-text", html: `<span class="mk-label mk-label-above t-small">Protected zone ${site.zoneRadiusM} m</span>`, iconSize: [0, 0] }),
+    () => L.divIcon({ className: "mk-text", html: `<span class="mk-label mk-label-above t-small">Protected zone ${site.zoneRadiusM} m</span>`, iconSize: [0, 0] }),
     [site.zoneRadiusM],
   );
   const siteLabel = useMemo(
@@ -115,15 +115,20 @@ function NodeMarker({ n, highlighted, frozen }: { n: Node; highlighted: boolean;
   return <Marker position={ll(n.position)} icon={icon} keyboard={false} title={`${n.name}${n.simulated ? " (simulated)" : " (real)"}`} />;
 }
 
-function splitTrack(i: Incident, now: number): { old: L.LatLngTuple[]; fresh: L.LatLngTuple[] } {
-  const pts = i.claimed.track;
+/** F1: the claimed track as separate polylines, broken at every jump faster than the PHYS limit; within a run,
+ *  points older than 10 s are drawn in `stale`. */
+function trackLines(i: Incident, now: number): { pts: L.LatLngTuple[]; old: boolean }[] {
   const cut = now - STALE_AFTER_S * 1000;
-  const firstFresh = pts.findIndex((p) => Date.parse(p.t) >= cut);
-  if (firstFresh === -1) return { old: pts.map((p) => ll(p.position)), fresh: [] };
-  return {
-    old: pts.slice(0, firstFresh + 1).map((p) => ll(p.position)),
-    fresh: pts.slice(firstFresh).map((p) => ll(p.position)),
-  };
+  const out: { pts: L.LatLngTuple[]; old: boolean }[] = [];
+  for (const run of trackRuns(i.claimed.track)) {
+    const firstFresh = run.findIndex((p) => Date.parse(p.t) >= cut);
+    if (firstFresh === -1) out.push({ pts: run.map((p) => ll(p.position)), old: true });
+    else {
+      if (firstFresh > 0) out.push({ pts: run.slice(0, firstFresh + 1).map((p) => ll(p.position)), old: true });
+      out.push({ pts: run.slice(firstFresh).map((p) => ll(p.position)), old: false });
+    }
+  }
+  return out.filter((l) => l.pts.length > 1);
 }
 
 function ClaimedLayer({
@@ -143,12 +148,12 @@ function ClaimedLayer({
 }) {
   const stale = frozen || isStale(i, now);
   const colour = stale ? COLOR.stale : SEVERITY_COLOUR[i.severity].marker;
-  const { old, fresh } = splitTrack(i, now);
+  const lines = trackLines(i, now);
   const icon = useMemo(
     () =>
       L.divIcon({
         className: `mk-claimed mk-${stale ? "stale" : i.severity}${selected ? " is-selected" : ""}`,
-        html: `${droneSvg()}${labelled ? `<span class="mk-label mk-label-right t-small">Claimed · ${esc(i.uasId)}</span>` : ""}`,
+        html: `${droneSvg()}${labelled ? `<span class="mk-label mk-label-top t-small">Claimed · ${esc(i.uasId)}</span>` : ""}`,
         iconSize: [20, 20],
         iconAnchor: [10, 10],
       }),
@@ -156,8 +161,9 @@ function ClaimedLayer({
   );
   return (
     <>
-      {old.length > 1 && <Polyline positions={old} interactive={false} pathOptions={{ color: COLOR.stale, weight: 2 }} />}
-      {fresh.length > 1 && <Polyline positions={fresh} interactive={false} pathOptions={{ color: colour, weight: 2 }} />}
+      {lines.map((l, k) => (
+        <Polyline key={k} positions={l.pts} interactive={false} pathOptions={{ color: l.old ? COLOR.stale : colour, weight: 2 }} />
+      ))}
       {i.claimed.position && (
         <Marker
           position={ll(i.claimed.position)}
@@ -299,26 +305,52 @@ export function MapView({
 
   // Initial view (first-screen thumbnail test): the selected incident's measured circle, the site polygon and
   // the claimed marker when it is near; a far claimed position is left to the off-map arrow. No incident: the zone.
-  const initialDone = useRef(false);
-  useEffect(() => {
-    if (!map || initialDone.current) return;
-    if (!state) {
-      map.fitBounds(zoneBounds(site), { paddingTopLeft: [16, 64], paddingBottomRight: [16, 16] });
-      return;
-    }
-    initialDone.current = true;
+  // F3: refit after every container resize (at every viewport the container reaches its final size after
+  // the first layout) until the user drags or zooms the map themselves.
+  const userMoved = useRef(false);
+  const initialFit = useCallback(() => {
+    if (!map) return;
+    map.invalidateSize({ animate: false });
     const i = selectedOpen;
-    if (!i || (!i.measured && !i.claimed.position)) {
-      map.fitBounds(zoneBounds(site), { paddingTopLeft: [16, 64], paddingBottomRight: [16, 16] });
+    if (!state || !i || (!i.measured && !i.claimed.position)) {
+      map.fitBounds(zoneBounds(site), { paddingTopLeft: [16, 64], paddingBottomRight: [16, 16], animate: false });
       return;
     }
     const b = L.latLngBounds(site.polygon.map(ll));
     if (i.measured) b.extend(L.latLng(ll(i.measured.position)).toBounds(i.measured.radiusM * 2));
     const anchor = i.measured?.position ?? site.centre;
     if (i.claimed.position && distM(anchor, i.claimed.position) < 400) b.extend(ll(i.claimed.position));
-    map.fitBounds(b, { paddingTopLeft: [80, 96], paddingBottomRight: [80, 64], maxZoom: 18 });
+    map.fitBounds(b, { paddingTopLeft: [64, 72], paddingBottomRight: [64, 48], maxZoom: 18, animate: false });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [map, !!state, selectedOpen?.id]);
+  const initialFitRef = useRef(initialFit);
+  initialFitRef.current = initialFit;
+  useEffect(() => {
+    if (!userMoved.current) initialFit();
+  }, [initialFit]);
+  useEffect(() => {
+    if (!map) return;
+    const el = map.getContainer();
+    const onUser = () => {
+      userMoved.current = true;
+    };
+    el.addEventListener("wheel", onUser, { passive: true });
+    el.addEventListener("pointerdown", onUser);
+    map.on("zoomstart", (e) => {
+      // zoom buttons are user actions too; programmatic fits pass no originalEvent
+      if ((e as unknown as { originalEvent?: Event }).originalEvent) onUser();
+    });
+    const ro = new ResizeObserver(() => {
+      map.invalidateSize({ animate: false });
+      if (!userMoved.current) initialFitRef.current();
+    });
+    ro.observe(el);
+    return () => {
+      ro.disconnect();
+      el.removeEventListener("wheel", onUser);
+      el.removeEventListener("pointerdown", onUser);
+    };
+  }, [map]);
 
   // On a user selection: fit claimed and measured.
   const fit = useCallback(
@@ -335,7 +367,10 @@ export function MapView({
   const selRef = useRef(selected);
   selRef.current = selected;
   useEffect(() => {
-    if (fitSeq > 0) fit(selRef.current);
+    if (fitSeq > 0) {
+      userMoved.current = true;
+      fit(selRef.current);
+    }
   }, [fitSeq, fit]);
 
   // Recompute the off-map arrow and the gap chip on every view or data change.

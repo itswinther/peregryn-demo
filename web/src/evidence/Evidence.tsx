@@ -202,7 +202,7 @@ function PolicePackage({ pkg }: { pkg: EvidencePackage }) {
       </section>
 
       <section>
-        <h2 className="t-title">3 Positions (every 5 s)</h2>
+        <h2 className="t-title">3 Positions (every 5 s)</h2>
         {measuredConst && (
           <p className="t-body">
             Measured by our sensors on every sample: <span className="t-data">{measuredConst}</span>.
@@ -267,7 +267,7 @@ function PolicePackage({ pkg }: { pkg: EvidencePackage }) {
           <dt>Pilot position (ETRS-TM35FIN)</dt>
           <dd className="t-timer">{fmtEtrs(pkg.pilot.etrsTm35fin)}</dd>
           <dt>Pilot altitude</dt>
-          <dd className="t-data">{pkg.pilot.altitudeM == null ? DASH : `${fmtInt(pkg.pilot.altitudeM)} m`}</dd>
+          <dd className="t-data">{pkg.pilot.altitudeM == null ? DASH : `${fmtInt(pkg.pilot.altitudeM)} m`}</dd>
           <dt>Pilot location type</dt>
           <dd>{pkg.pilot.locationType ? LOC_TYPE[pkg.pilot.locationType] : DASH}</dd>
         </dl>
@@ -395,7 +395,7 @@ function Skeleton() {
   return (
     <article className="doc-body" aria-busy="true">
       <p className="t-body">Building evidence package…</p>
-      {["1 Summary", "2 Map", "3 Positions (every 5 s)", "4 Remote ID as broadcast", "5 Checks", "6 Sensors", "7 Guard observation", "8 Actions", "9 Data handling"].map(
+      {["1 Summary", "2 Map", "3 Positions (every 5 s)", "4 Remote ID as broadcast", "5 Checks", "6 Sensors", "7 Guard observation", "8 Actions", "9 Data handling"].map(
         (h) => (
           <section key={h}>
             <h2 className="t-title">{h}</h2>

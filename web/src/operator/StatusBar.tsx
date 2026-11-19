@@ -39,12 +39,15 @@ export function StatusBar({ state, frozenForS }: { state: OperatorState | null; 
   return (
     <footer className="statusbar t-small">
       <span>
-        Sensors <span className="num">{s.receiving}/{s.total}</span> receiving ({s.real} real, {s.sim} simulated) · Remote ID
+        <span className={faults.length ? "statusbar-fault-text" : undefined}>
+          Sensors <span className="num">{s.receiving}/{s.total}</span> receiving
+        </span>{" "}
+        ({s.real} real, {s.sim} simulated) · Remote ID
         broadcasters only · Data <span className="num">{fmtInt(state.dataAgeS + frozenForS)}</span> s old · Source:{" "}
         {SOURCE[state.source]}
       </span>
       {faults.map((n) => (
-        <span key={n.id} className="statusbar-fault">
+        <span key={n.id} className="statusbar-fault statusbar-fault-text">
           <CircleSlash {...IC} />
           {n.id} not receiving{n.lastPacketAt ? ` since ${fmtTime(n.lastPacketAt)}` : ""}
         </span>
