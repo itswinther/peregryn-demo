@@ -25,7 +25,7 @@ import {
 import { COLOR, SEVERITY_COLOUR } from "../tokens";
 import { mockEvidence } from "../mock/state";
 import { navigate, queryParam } from "../lib/route";
-import { BaseMap, SiteLayers } from "../map/MapView";
+import { BaseMap, SiteLayers, plainPrefix } from "../map/MapView";
 import { droneSvg, esc, personSvg } from "../map/glyphs";
 import { IC, SeverityLabel } from "../operator/common";
 import { SITE_CONFIG } from "../contract";
@@ -62,7 +62,7 @@ function EvidenceMap({ pkg }: { pkg: EvidencePackage }) {
   useEffect(() => {
     if (!map) return;
     const pts = [...measured, ...claimed, ...(pilot ? [ll(pilot)] : [])];
-    if (pts.length) map.fitBounds(L.latLngBounds(pts), { padding: [48, 48], maxZoom: 18 });
+    if (pts.length) map.fitBounds(L.latLngBounds(pts), { paddingTopLeft: [180, 48], paddingBottomRight: [220, 48], maxZoom: 18 });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [map]);
   const droneIcon = useMemo(
@@ -79,7 +79,7 @@ function EvidenceMap({ pkg }: { pkg: EvidencePackage }) {
     () =>
       L.divIcon({
         className: "mk-pilot",
-        html: `${personSvg()}<span class="mk-label mk-label-left t-small">Pilot (${pkg.pilot.locationType ? LOC_TYPE[pkg.pilot.locationType] : "position"})</span>`,
+        html: `${personSvg()}<span class="mk-label mk-label-left t-small">Pilot${pkg.pilot.locationType ? ` (${LOC_TYPE[pkg.pilot.locationType]})` : ""}</span>`,
         iconSize: [20, 20],
         iconAnchor: [10, 19],
       }),
@@ -95,10 +95,13 @@ function EvidenceMap({ pkg }: { pkg: EvidencePackage }) {
   return (
     <div className="ev-map">
       <MapContainer
-        ref={setMap}
+        ref={(m) => {
+          plainPrefix(m);
+          setMap(m);
+        }}
         center={ll(site.centre)}
         zoom={17}
-        zoomSnap={0.25}
+        zoomSnap={1}
         zoomControl={false}
         dragging={false}
         scrollWheelZoom={false}

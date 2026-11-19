@@ -1403,3 +1403,17 @@ html[data-route="guard"] body {
   padding: 0;
   color: var(--g-muted);
 }
+
+/* Leaflet panes use z-index 400+; keep them inside their own map box (sticky toolbars stay on top). */
+.col-map,
+.ev-map,
+.g-map {
+  isolation: isolate;
+}
+.scene3d {
+  position: absolute;
+  inset: 0;
+}
+.scene3d canvas {
+  display: block;
+}

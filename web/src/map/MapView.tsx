@@ -5,7 +5,7 @@ import { ArrowRight } from "lucide-react";
 import type { Incident, LatLon, Node, OperatorState } from "../contract";
 import { SITE_CONFIG, STALE_AFTER_S, fmtDistance, sectorAbbr } from "../contract";
 import { COLOR, SEVERITY_COLOUR } from "../tokens";
-import { bearingDeg, offsetM } from "../lib/geo";
+import { bearingDeg, distM, offsetM } from "../lib/geo";
 import { isStale } from "../lib/incidents";
 import { droneSvg, esc } from "./glyphs";
 import { IC } from "../operator/common";
@@ -13,6 +13,11 @@ import { IC } from "../operator/common";
 const ll = (p: LatLon): L.LatLngTuple => [p.lat, p.lon];
 
 type Site = OperatorState["site"];
+
+/** Plain-text attribution prefix (no flag icon: colour outside the palette). Call from a MapContainer ref. */
+export function plainPrefix(map: L.Map | null): void {
+  map?.attributionControl?.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
+}
 
 export function zoneBounds(site: { centre: LatLon; zoneRadiusM: number }): L.LatLngBounds {
   const r = site.zoneRadiusM;
@@ -42,8 +47,8 @@ export function BaseMap({ url }: { url: string }) {
       <TileLayer
         url={url}
         attribution={SITE_CONFIG.basemap.attribution}
-        subdomains="abcd"
-        maxZoom={20}
+        maxNativeZoom={SITE_CONFIG.basemap.maxNativeZoom}
+        maxZoom={SITE_CONFIG.basemap.maxZoom}
         eventHandlers={{
           tileload: () => {
             lastLoad.current = performance.now();
@@ -290,12 +295,28 @@ export function MapView({
   const selectedOpen = selected && selected.state !== "closed" ? selected : null;
   const shown = selected && selected.state === "closed" ? [selected] : active;
 
-  // Initial view: the protected zone.
+  // Initial view (first-screen thumbnail test): the selected incident's measured circle, the site polygon and
+  // the claimed marker when it is near; a far claimed position is left to the off-map arrow. No incident: the zone.
+  const initialDone = useRef(false);
   useEffect(() => {
-    if (!map) return;
-    map.fitBounds(zoneBounds(site), { paddingTopLeft: [16, 64], paddingBottomRight: [16, 16] });
+    if (!map || initialDone.current) return;
+    if (!state) {
+      map.fitBounds(zoneBounds(site), { paddingTopLeft: [16, 64], paddingBottomRight: [16, 16] });
+      return;
+    }
+    initialDone.current = true;
+    const i = selectedOpen;
+    if (!i || (!i.measured && !i.claimed.position)) {
+      map.fitBounds(zoneBounds(site), { paddingTopLeft: [16, 64], paddingBottomRight: [16, 16] });
+      return;
+    }
+    const b = L.latLngBounds(site.polygon.map(ll));
+    if (i.measured) b.extend(L.latLng(ll(i.measured.position)).toBounds(i.measured.radiusM * 2));
+    const anchor = i.measured?.position ?? site.centre;
+    if (i.claimed.position && distM(anchor, i.claimed.position) < 400) b.extend(ll(i.claimed.position));
+    map.fitBounds(b, { paddingTopLeft: [80, 96], paddingBottomRight: [80, 64], maxZoom: 18 });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [map]);
+  }, [map, !!state, selectedOpen?.id]);
 
   // On a user selection: fit claimed and measured.
   const fit = useCallback(
@@ -336,10 +357,13 @@ export function MapView({
   return (
     <div className="map-canvas">
       <MapContainer
-        ref={setMap}
+        ref={(m) => {
+          plainPrefix(m);
+          setMap(m);
+        }}
         center={ll(site.centre)}
         zoom={16}
-        zoomSnap={0.25}
+        zoomSnap={1}
         zoomControl={false}
         attributionControl={true}
         className="leaflet-map"

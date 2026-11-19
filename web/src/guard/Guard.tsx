@@ -10,6 +10,7 @@ import { queryParam } from "../lib/route";
 import { audioRunning, playTwoTone, unlockAudio } from "../lib/sound";
 import { useHubSocket, useTick } from "../lib/socket";
 import { offsetM } from "../lib/geo";
+import { plainPrefix } from "../map/MapView";
 
 /** lucide icon props in 6.4: 24 px, stroke 1.75. */
 const GI = { size: 24, strokeWidth: 1.75, "aria-hidden": true } as const;
@@ -83,16 +84,19 @@ function MiniMap({ alert, polygon, colour }: { alert: GuardAlert; polygon: LatLo
   return (
     <div className="g-map">
       <MapContainer
-        ref={setMap}
+        ref={(m) => {
+          plainPrefix(m);
+          setMap(m);
+        }}
         center={ll(alert.approx)}
         zoom={16}
-        zoomSnap={0.25}
+        zoomSnap={1}
         zoomControl={false}
         attributionControl={true}
         doubleClickZoom={false}
         className="leaflet-map g-leaflet"
       >
-        <TileLayer url={SITE_CONFIG.basemap.guard} attribution={SITE_CONFIG.basemap.attribution} subdomains="abcd" maxZoom={20} />
+        <TileLayer url={SITE_CONFIG.basemap.guard} attribution={SITE_CONFIG.basemap.attribution} maxNativeZoom={SITE_CONFIG.basemap.maxNativeZoom} maxZoom={SITE_CONFIG.basemap.maxZoom} />
         <Polygon positions={polygon.map(ll)} interactive={false} pathOptions={{ color: COLOR.gMuted, weight: 1.5, fill: false }} />
         <Circle
           center={ll(alert.approx)}
