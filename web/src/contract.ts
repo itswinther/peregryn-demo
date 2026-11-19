@@ -135,6 +135,9 @@ export interface Incident {
   measuredDistanceToSiteM: number | null;
   // + added: police notification record from the Notify police dialog; null until marked notified.
   police: { notifiedAt: string; criteria: string[] } | null;
+  // + added (findings report 1, F4): who accepted. "demo_seed" for the reset's auto-accept, so the UI shows
+  //   "Accepted · demo seed" instead of a staged "Accepted in 0:00". null until accepted.
+  acceptedBy: "operator" | "demo_seed" | null;
 }
 
 export interface OperatorState {
@@ -400,23 +403,27 @@ export function fmtDec1(n: number): string {
   return (n < 0 && Number(s.replace(",", ".")) !== 0 ? MINUS : "") + s;
 }
 
+// Findings report 1, F10: a no-break space (NBSP) joins every number to its unit, and "take‑off" uses a
+// non-breaking hyphen (U+2011), so a line never ends between "30" and "m" or inside "take-off".
+const NBHY = "\u2011";
+
 /** Distance: < 1 000 m as "40 m", else "2,0 km". null → "—". */
 export function fmtDistance(m: number | null | undefined): string {
   if (m == null) return DASH;
-  if (Math.round(m) < 1000) return `${fmtInt(m)} m`;
-  return `${fmtDec1(m / 1000)} km`;
+  if (Math.round(m) < 1000) return `${fmtInt(m)}${NBSP}m`;
+  return `${fmtDec1(m / 1000)}${NBSP}km`;
 }
 
 /** Height: "20 m above take-off" (or "above ground"); null → "—". */
 export function fmtHeight(m: number | null | undefined, ref: "takeoff" | "ground" | null = "takeoff"): string {
   if (m == null) return DASH;
-  return `${fmtInt(m)} m above ${ref === "ground" ? "ground" : "take-off"}`;
+  return `${fmtInt(m)}${NBSP}m above ${ref === "ground" ? "ground" : `take${NBHY}off`}`;
 }
 
 /** Speed: "5,0 m/s"; null → "—". */
 export function fmtSpeed(ms: number | null | undefined): string {
   if (ms == null) return DASH;
-  return `${fmtDec1(ms)} m/s`;
+  return `${fmtDec1(ms)}${NBSP}m/s`;
 }
 
 const SECTOR_ABBR = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"] as const;
@@ -439,27 +446,27 @@ export function sectorWord(deg: number): string {
 export function fmtHeading(deg: number | null | undefined): string {
   if (deg == null) return DASH;
   const d = Math.round(((deg % 360) + 360) % 360) % 360;
-  return `${d.toString().padStart(3, "0")}° (${sectorAbbr(d)})`;
+  return `${d.toString().padStart(3, "0")}°${NBSP}(${sectorAbbr(d)})`;
 }
 
 /** Position: "60.18712° N, 24.86411° E"; with radius: "… ±40 m". null → "—". */
 export function fmtLatLon(p: LatLon | null | undefined, radiusM?: number | null, digits = 5): string {
   if (!p) return DASH;
-  const lat = `${Math.abs(p.lat).toFixed(digits)}° ${p.lat >= 0 ? "N" : "S"}`;
-  const lon = `${Math.abs(p.lon).toFixed(digits)}° ${p.lon >= 0 ? "E" : "W"}`;
-  const r = radiusM != null ? ` ±${fmtInt(radiusM)} m` : "";
+  const lat = `${Math.abs(p.lat).toFixed(digits)}°${NBSP}${p.lat >= 0 ? "N" : "S"}`;
+  const lon = `${Math.abs(p.lon).toFixed(digits)}°${NBSP}${p.lon >= 0 ? "E" : "W"}`;
+  const r = radiusM != null ? `${NBSP}±${fmtInt(radiusM)}${NBSP}m` : "";
   return `${lat}, ${lon}${r}`;
 }
 
 /** Signal: "−52 dBm". */
 export function fmtDbm(dbm: number): string {
-  return `${fmtInt(dbm)} dBm`;
+  return `${fmtInt(dbm)}${NBSP}dBm`;
 }
 
 /** Heard by: "N1 −52 dBm · N2 −88 · N3 −90 · N4 −91" (unit once, after the first). Empty → "—". */
 export function fmtHeardBy(list: { node: string; rssiDbm: number }[]): string {
   if (!list.length) return DASH;
-  return list.map((h, i) => (i === 0 ? `${h.node} ${fmtDbm(h.rssiDbm)}` : `${h.node} ${fmtInt(h.rssiDbm)}`)).join(" · ");
+  return list.map((h, i) => (i === 0 ? `${h.node}${NBSP}${fmtDbm(h.rssiDbm)}` : `${h.node}${NBSP}${fmtInt(h.rssiDbm)}`)).join(" · ");
 }
 
 /** Elapsed seconds as "0:18", "12:05", ≥ 1 h "1:02:45". Negative → "0:00". */
@@ -531,25 +538,25 @@ export function fmtIsoUtc(iso: string): string {
 /** ETRS-TM35FIN: "N 6 674 512 E 380 233". */
 export function fmtEtrs(c: { n: number; e: number } | null | undefined): string {
   if (!c) return DASH;
-  return `N ${fmtInt(c.n)} E ${fmtInt(c.e)}`;
+  return `N${NBSP}${fmtInt(c.n)} E${NBSP}${fmtInt(c.e)}`;
 }
 
 /** Test vectors shared with the hub's Python formatter (hub tests assert the same outputs). */
 export const FORMAT_EXAMPLES: { fn: string; input: unknown; output: string }[] = [
-  { fn: "fmtDistance", input: 40, output: "40 m" },
-  { fn: "fmtDistance", input: 999.4, output: "999 m" },
-  { fn: "fmtDistance", input: 1999.6, output: "2,0 km" },
-  { fn: "fmtDistance", input: 12400, output: "12,4 km" },
-  { fn: "fmtHeight", input: 1250, output: "1 250 m above take-off" },
-  { fn: "fmtSpeed", input: 254.3, output: "254,3 m/s" },
-  { fn: "fmtHeading", input: 90, output: "090° (E)" },
-  { fn: "fmtHeading", input: 315, output: "315° (NW)" },
-  { fn: "fmtLatLon", input: { lat: 60.18712, lon: 24.86411 }, output: "60.18712° N, 24.86411° E" },
-  { fn: "fmtDbm", input: -52, output: "−52 dBm" },
+  { fn: "fmtDistance", input: 40, output: "40\u00A0m" },
+  { fn: "fmtDistance", input: 999.4, output: "999\u00A0m" },
+  { fn: "fmtDistance", input: 1999.6, output: "2,0\u00A0km" },
+  { fn: "fmtDistance", input: 12400, output: "12,4\u00A0km" },
+  { fn: "fmtHeight", input: 1250, output: "1\u00A0250\u00A0m above take\u2011off" },
+  { fn: "fmtSpeed", input: 254.3, output: "254,3\u00A0m/s" },
+  { fn: "fmtHeading", input: 90, output: "090°\u00A0(E)" },
+  { fn: "fmtHeading", input: 315, output: "315°\u00A0(NW)" },
+  { fn: "fmtLatLon", input: { lat: 60.18712, lon: 24.86411 }, output: "60.18712°\u00A0N, 24.86411°\u00A0E" },
+  { fn: "fmtDbm", input: -52, output: "\u221252\u00A0dBm" },
   { fn: "fmtAge", input: 18, output: "0:18" },
   { fn: "fmtAge", input: 3765, output: "1:02:45" },
   { fn: "fmtDateTime", input: "2026-11-19T12:02:31Z", output: "19.11.2026 14.02.31 EET" },
-  { fn: "fmtEtrs", input: { n: 6674512, e: 380233 }, output: "N 6 674 512 E 380 233" },
+  { fn: "fmtEtrs", input: { n: 6674512, e: 380233 }, output: "N\u00A06\u00A0674\u00A0512 E\u00A0380\u00A0233" },
 ];
 
 // ─────────────────────────────────────────────────────────────────────────────
