@@ -49,3 +49,4 @@ One line per decision that departs from or fills a gap in the brief, with the re
   - 11:50–12:03 reserved for the founder's own look and hand-over; never borrowed.
   - No second critic run.
 - **Cut (time):** 3D toggle, first on the cut line, is cut unless it already works by 10:00 UTC; if cut, the 3D option is removed from the map toolbar.
+- **Founder override (09:40 UTC): no feature cuts.** All features stay, including the 3D toggle, the Sensors screen, the CER tab and the half-screen layout; only critic runs may be dropped. Revised plan: UI builder hard stop 10:30; integration and my own checks (first-screen, thumbnail, hero, page checks at every viewport, cold opens, sponsor asks, acceptance criteria) and fixes 10:30–11:50; 11:50–12:03 founder's look and hand-over. Critic run 1 is dropped from the plan; it runs in the background only if the integrated app passes the hero moment with time to spare before 11:00.

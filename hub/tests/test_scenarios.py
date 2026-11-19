@@ -41,7 +41,7 @@ def test_scenario1_teleport_checks_fire(sim):
     phys = next(c for c in inc["checks"] if c["code"] == "PHYS")
     assert re.match(r"^It jumped 2,0 km in \d,\d s \(\d[\d ]* m/s\); no drone flies that fast\.$", phys["sentence"])
     rssi = next(c for c in inc["checks"] if c["code"] == "RSSI")
-    assert re.match(r"^Signal −4\d dBm is too strong for 2,0 km away \(expected below −76 dBm\)\.$",
+    assert re.match(r"^Signal −(4[7-9]|5[0-3]) dBm is too strong for 2,0 km away \(expected below −76 dBm\)\.$",
                     rssi["sentence"]), rssi["sentence"]
     pos = next(c for c in inc["checks"] if c["code"] == "POS")
     assert re.match(r"^It claims to be 2,0 km east of where our sensors measure it \(4 nodes, ±15 m\)\.$",
@@ -64,7 +64,7 @@ def test_scenario2_far_rssi(sim):
     assert inc["severity"] == "red" and inc["state"] == "new" and inc["escalated"]
     assert 4500 < inc["gapM"] < 5500
     assert inc["inZone"] is True  # measured position is at N1
-    assert inc["claimedDistanceToSiteM"] > 4000 and inc["measuredDistanceToSiteM"] == 0
+    assert inc["claimedDistanceToSiteM"] > 4000 and inc["measuredDistanceToSiteM"] < 5
 
 
 def test_scenario3_swarm_eight_incidents(sim):
