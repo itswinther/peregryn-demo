@@ -247,8 +247,10 @@ function computeOverlay(map: L.Map, i: Incident | null, site: Site): Overlay {
     const seg = clip(m, p, lo, hi);
     if (seg) {
       const mid = L.point((seg[0].x + seg[1].x) / 2, (seg[0].y + seg[1].y) / 2);
-      // keep the chip clear of the off-map arrow chip
-      if (!out.arrow || mid.distanceTo(L.point(out.arrow.x, out.arrow.y)) > 140)
+      // keep the chip clear of the off-map arrow chip; on a segment shorter than the chip itself the chip would
+      // cover both markers, so only the dashed line is drawn.
+      // PARALLAX-QUESTION: 6.1 draws the chip whenever gap > radius; at zone zoom a 30 m gap is ~40 px.
+      if (seg[0].distanceTo(seg[1]) >= 110 && (!out.arrow || mid.distanceTo(L.point(out.arrow.x, out.arrow.y)) > 140))
         out.gap = { x: mid.x, y: mid.y, text: `Gap ${fmtDistance(i.gapM)}` };
     }
   }
@@ -291,7 +293,7 @@ export function MapView({
   // Initial view: the protected zone.
   useEffect(() => {
     if (!map) return;
-    map.fitBounds(zoneBounds(site), { padding: [16, 16] });
+    map.fitBounds(zoneBounds(site), { paddingTopLeft: [16, 64], paddingBottomRight: [16, 16] });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [map]);
 
@@ -329,7 +331,7 @@ export function MapView({
   }, [map, viewSeq, selectedOpen?.claimed.position?.lat, selectedOpen?.claimed.position?.lon, selectedOpen?.measured?.position.lat, selectedOpen?.id, selectedOpen?.gapM]);
 
   const labelAll = shown.length <= 3;
-  const arrowColour = selectedOpen && !frozen && !isStale(selectedOpen, now) ? `sev-${selectedOpen.severity}` : "sev-stale";
+  const arrowColour = selectedOpen && !frozen && !isStale(selectedOpen, now) ? `chip-${selectedOpen.severity}` : "chip-stale";
 
   return (
     <div className="map-canvas">

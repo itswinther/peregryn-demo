@@ -10,7 +10,7 @@ from .conftest import all_keys
 N1 = {"lat": 60.1866, "lon": 24.828}
 HEADLINE_RED = re.compile(
     r"^Drone in protected zone\. ID looks fake: it claims to be 2,0 km east, but our sensors measure it "
-    r"\d+ m from node N1\.$"
+    r"(\d+ m from node N1|at node N1)\.$"
 )
 
 

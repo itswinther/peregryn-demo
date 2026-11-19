@@ -218,7 +218,7 @@ export function IncidentPanel({
             </tr>
             <tr>
               <th scope="row">Height</th>
-              <td className="t-data">{fmtHeight(i.claimed.heightM, i.claimed.heightRef)}</td>
+              <td className="t-data">{fmtHeight(i.claimed.heightM, i.claimed.heightRef).replace("-", "\u2011")}</td>
               <td className="t-data">{DASH}</td>
             </tr>
             <tr>

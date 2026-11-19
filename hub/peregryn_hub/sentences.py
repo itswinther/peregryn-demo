@@ -41,8 +41,12 @@ def pos_failed_sentence(d: dict) -> str:
 
 def pos_verdict(d: dict) -> str:
     """Hero wording for the red headline (contract section 4)."""
+    # Orchestrator decision (build log): closer to the node than the smallest uncertainty radius (15 m),
+    # "0 m from node N1" reads as a glitch; say "at node N1" instead.
+    where = (f"at node {d['nearest']}" if d['nearest_d'] < 15
+             else f"{fmt_distance(d['nearest_d'])} from node {d['nearest']}")
     return (f"it claims to be {fmt_distance(d['gap'])} {sector_word(d['bearing'])}, but our sensors measure it "
-            f"{fmt_distance(d['nearest_d'])} from node {d['nearest']}")
+            f"{where}")
 
 
 def failed_sentence(code: str, d: dict) -> str:

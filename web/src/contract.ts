@@ -291,7 +291,8 @@ export const SITE_CONFIG = {
   ],
   // the test bench sits 2 m east of N1 (true transmitter position for the simulated RSSI)
   benchOffsetEastM: 2,
-  // Offline basemap: web/public/offline-otaniemi.png, used as a Leaflet ImageOverlay when tiles fail for 5 s.
+  // Offline basemap: web/public/offline-otaniemi.png (rendered from the operator basemap tiles at zoom 16),
+  // used as a Leaflet ImageOverlay when tiles fail for 5 s.
   offlineImage: {
     url: "/offline-otaniemi.png",
     bounds: [
@@ -299,10 +300,16 @@ export const SITE_CONFIG = {
       [60.1953, 24.8462],
     ] as [[number, number], [number, number]],
   },
+  // Changed 19.11.2026 (build log): CARTO basemaps now answer every keyless tile with "API KEY REQUIRED".
+  // Esri World Light Gray / Dark Gray Canvas are the closest keyless light-grey / dark styles. Native tiles
+  // stop at zoom 16 here ("Map data not yet available" at 17), so set maxNativeZoom 16 and let Leaflet
+  // upscale to maxZoom 19.
   basemap: {
-    operator: "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
-    guard: "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
-    attribution: "© OpenStreetMap contributors © CARTO",
+    operator: "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+    guard: "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+    maxNativeZoom: 16,
+    maxZoom: 19,
+    attribution: "Tiles © Esri — Esri, HERE, Garmin, © OpenStreetMap contributors, and the GIS user community",
   },
 } as const;
 
